@@ -181,8 +181,10 @@ children = [...] ++ PhoenixAssets.child_specs()
 Sub-configs: `:dev`, `:build` (`vite_manifest`, `asset_graph`, `asset_url`,
 `budgets`, `allow_source_maps`), `:env` (`expose:`), `:dev_intelligence`
 (`tidewave:`), and `:stack`. `serve_mode` defaults to `:spa`, an adapter-static
-SvelteKit build that serves its own `index.html`. Set `:ssr` to render HTML from
-the Vite manifest through `PhoenixAssets.Components`.
+SvelteKit build. Production diagnostics check the `spa_fallback` filename in
+`static_root`. The default is `index.html`. Set `spa_fallback` to match your
+adapter-static configuration when your build uses a different filename. Set `:ssr` to
+render HTML from the Vite manifest through `PhoenixAssets.Components`.
 
 The HTTP profile was introduced in 2.0.0. HTTP/Channels-only applications can
 select the non-Electric preset:

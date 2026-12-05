@@ -65,9 +65,14 @@ defmodule PhoenixAssets.Config do
               type: {:in, [:spa, :ssr]},
               default: :spa,
               doc:
-                "`:spa` (default) is an adapter-static SvelteKit build that serves its own " <>
-                  "index.html and needs no server-rendered manifest; `:ssr` renders HTML from " <>
+                "`:spa` (default) uses the fallback document from an adapter-static SvelteKit build. " <>
+                  "`:ssr` renders HTML from " <>
                   "the Vite manifest through `PhoenixAssets.Components`"
+            ],
+            spa_fallback: [
+              type: :string,
+              default: "index.html",
+              doc: "HTML filename at the static root checked by the production SPA diagnostics"
             ]
           )
 
@@ -87,6 +92,7 @@ defmodule PhoenixAssets.Config do
           ssr_runtime: :node | :bun,
           preset: module() | nil,
           serve_mode: :ssr | :spa,
+          spa_fallback: String.t(),
           dev: keyword(),
           build: keyword(),
           env_expose: keyword(),
@@ -108,6 +114,7 @@ defmodule PhoenixAssets.Config do
             ssr_runtime: :node,
             preset: nil,
             serve_mode: :spa,
+            spa_fallback: "index.html",
             dev: [],
             build: [],
             env_expose: [],
@@ -126,6 +133,7 @@ defmodule PhoenixAssets.Config do
     opts = opts || Application.get_all_env(:phoenix_assets)
     {sub, scalars} = Keyword.split(opts, @sub_keys)
     validated = NimbleOptions.validate!(scalars, @schema)
+    validate_spa_fallback!(Keyword.fetch!(validated, :spa_fallback))
 
     struct!(
       __MODULE__,
@@ -153,4 +161,13 @@ defmodule PhoenixAssets.Config do
   @spec preset_plugins(t()) :: [{module(), keyword()}]
   def preset_plugins(%__MODULE__{preset: nil}), do: Svelte.plugins()
   def preset_plugins(%__MODULE__{preset: preset}), do: preset.plugins()
+
+  defp validate_spa_fallback!(filename) do
+    unless Regex.match?(~r/\A[A-Za-z0-9_-][A-Za-z0-9._-]*\.html\z/, filename) do
+      raise NimbleOptions.ValidationError,
+        key: :spa_fallback,
+        value: filename,
+        message: ":spa_fallback must be a single HTML filename in the static root"
+    end
+  end
 end

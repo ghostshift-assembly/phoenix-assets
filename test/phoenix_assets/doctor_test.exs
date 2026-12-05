@@ -122,6 +122,26 @@ defmodule PhoenixAssets.DoctorTest do
     assert result_for(results, :manifest_present).status == :ok
   end
 
+  test "production checks the configured SPA fallback even when index.html is present" do
+    context = ctx([], spa_fallback: "app-shell.html")
+    File.write!(Path.join(context.static_root, "index.html"), "<!doctype html><main>Home</main>")
+    path = Path.join(context.static_root, "app-shell.html")
+
+    {status, missing} = Doctor.run(context, production: true)
+    assert status == :error
+    assert result_for(missing, :manifest_present).message =~ "app-shell.html missing or empty"
+
+    File.write!(path, "")
+    {status, empty} = Doctor.run(context, production: true)
+    assert status == :error
+    assert result_for(empty, :manifest_present).status == :error
+
+    File.write!(path, "<!doctype html><main>Application</main>")
+    {status, results} = Doctor.run(context, production: true)
+    assert status == :ok
+    assert result_for(results, :manifest_present).message =~ "app-shell.html is present"
+  end
+
   test "errors in production when generated contracts are stale" do
     {_, results} = Doctor.run(ctx([{StalePlugin, []}]), production: true)
     assert result_for(results, :generated_fresh).status == :error

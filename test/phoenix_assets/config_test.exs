@@ -15,6 +15,7 @@ defmodule PhoenixAssets.ConfigTest do
       assert config.asset_root == "assets"
       assert config.static_root == "priv/static"
       assert config.static_assets_path == "/assets"
+      assert config.spa_fallback == "index.html"
       assert config.generated_dir == "src/lib/generated"
       assert config.package_manager == :pnpm
       assert config.js_runtime == :node
@@ -44,6 +45,25 @@ defmodule PhoenixAssets.ConfigTest do
     test "rejects an invalid package_manager" do
       assert_raise NimbleOptions.ValidationError, fn ->
         Config.load!(otp_app: :my_app, package_manager: :yarn)
+      end
+    end
+
+    test "accepts a custom root HTML filename for the SPA fallback" do
+      assert Config.load!(otp_app: :my_app, spa_fallback: "200.html").spa_fallback ==
+               "200.html"
+    end
+
+    test "refuses SPA fallback filenames outside the static root" do
+      for filename <- [
+            "",
+            "../index.html",
+            "/other/index.html",
+            "sub/index.html",
+            "C:\\index.html"
+          ] do
+        assert_raise NimbleOptions.ValidationError, ~r/spa_fallback.*HTML filename/, fn ->
+          Config.load!(otp_app: :my_app, spa_fallback: filename)
+        end
       end
     end
   end

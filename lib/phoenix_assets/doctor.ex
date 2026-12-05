@@ -162,15 +162,15 @@ defmodule PhoenixAssets.Doctor do
     end
   end
 
-  defp manifest_check(%Context{config: %{serve_mode: :spa}} = ctx) do
-    path = Path.join(ctx.static_root, "index.html")
+  defp manifest_check(%Context{config: %{serve_mode: :spa, spa_fallback: filename}} = ctx) do
+    path = Path.join(ctx.static_root, filename)
 
     case File.read(path) do
       {:ok, bytes} when byte_size(bytes) > 0 ->
-        Check.ok("SPA index.html is present; no server-rendered Vite manifest required")
+        Check.ok("SPA #{filename} is present; no server-rendered Vite manifest required")
 
       _ ->
-        Check.error("SPA index.html missing or empty at #{path}", "run the production SPA build")
+        Check.error("SPA #{filename} missing or empty at #{path}", "run the production SPA build")
     end
   end
 
