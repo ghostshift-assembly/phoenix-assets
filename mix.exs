@@ -81,7 +81,7 @@ defmodule PhoenixAssets.MixProject do
       {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},
       {:excoveralls, "~> 0.18", only: :test, runtime: false},
       {:simple_sat, "~> 0.1", only: :test},
-      {:bandit, "~> 1.14.1", only: :test},
+      {:bandit, "~> 1.15.0", only: :test},
       # The install-task test drives igniter's Phoenix generator, which is only
       # compiled when phx_new resolves as a dependency -- a globally installed
       # archive does not satisfy it.
