@@ -8,22 +8,22 @@ packages:
 # resolved range automatically.
 catalog:
   "@electric-sql/client": ^1.5.28
-  "@sveltejs/package": ^3.0.1
-  "@sveltejs/vite-plugin-svelte": ^7.3.1
+  "@sveltejs/package": ^3.0.3
+  "@sveltejs/vite-plugin-svelte": ^7.3.3
   "@tanstack/electric-db-collection": ^0.6.3
   "@tanstack/svelte-db": ^0.5.12
-  "@types/node": ^24.19.2
-  "@vitest/coverage-v8": ^5.0.5
+  "@types/node": ^24.19.4
+  "@vitest/coverage-v8": ^5.1.2
   happy-dom: ^21.0.4
-  svelte: ^5.57.2
-  svelte-check: ^4.7.7
-  tailwindcss: ^4.3.3
+  svelte: ^5.60.2
+  svelte-check: ^4.7.9
+  tailwindcss: ^4.3.5
   tsup: ^9.0.0
   # svelte-package still transpiles through TypeScript's JavaScript compiler API.
   # Keep TypeScript 6 until that pipeline supports the native TypeScript 7 API.
   typescript: ^6.0.3
-  vite: ^8.3.5
-  vitest: ^5.0.5
+  vite: ^8.4.1
+  vitest: ^5.1.2
 
 # Only esbuild may run its dependency install/build script.
 allowBuilds:

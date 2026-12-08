@@ -57,9 +57,9 @@
     "@electric-sql/client": "^1.5.27",
     "@tanstack/electric-db-collection": "^0.6.3",
     "@tanstack/svelte-db": "^0.5.12",
+    "layerchart": "2.9.1",
     "phoenix": "^1.7.0",
-    "svelte": "^5.57.2",
-    "layerchart": "2.9.1"
+    "svelte": "^5.57.2"
   },
   "peerDependenciesMeta": {
     "@electric-sql/client": {
@@ -87,12 +87,12 @@
     "@types/phoenix": "^1.6.8",
     "@vitest/coverage-v8": "catalog:",
     "happy-dom": "catalog:",
-    "phoenix": "^1.8.16",
+    "layerchart": "2.9.1",
+    "phoenix": "^1.8.17",
     "svelte": "catalog:",
     "svelte-check": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:",
-    "layerchart": "2.9.1"
+    "vitest": "catalog:"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

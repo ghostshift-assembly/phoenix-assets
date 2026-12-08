@@ -62,7 +62,7 @@ defmodule PhoenixAssets.MixProject do
       {:nimble_options, "~> 1.1"},
       {:phoenix_live_view, "~> 1.1.34 or ~> 1.2 and >= 1.2.14", optional: true},
       doc_shell_dependency(),
-      {:ash, "~> 3.38 and >= 3.38.1", optional: true},
+      {:ash, "~> 3.40", optional: true},
       # Ash TypeScript remains an optional generator integration. The host owns
       # its sync backend; qualification must not impose a production backend pin.
       {:ash_typescript, "~> 0.17", optional: true},

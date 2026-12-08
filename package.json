@@ -23,9 +23,9 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
-    "@biomejs/biome": "^2.6.2",
+    "@biomejs/biome": "^2.6.10",
     "@playwright/test": "1.64.1",
-    "knip": "^6.42.1",
+    "knip": "^6.53.0",
     "publint": "^0.3.25",
     "typescript": "catalog:"
   },
