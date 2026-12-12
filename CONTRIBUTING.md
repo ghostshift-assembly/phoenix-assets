@@ -10,9 +10,8 @@ mix deps.get
 pnpm install
 ```
 
-The dev toolchain is pinned in `.tool-versions` (Erlang/OTP 29, Elixir 1.20,
-Node 24); you'll also need pnpm. The Elixir requirement for *consumers* is the
-`mix.exs` floor, `~> 1.18`.
+Use the Elixir, Erlang and Node versions in `.tool-versions` and the pnpm
+version in `package.json`. The Hex package requires Elixir `~> 1.20`.
 
 ## The quality gate
 
@@ -23,15 +22,16 @@ merging:
 mix check
 ```
 
-It runs compile (warnings as errors), formatter, `credo --strict`, `doctor`
-(documentation coverage), ExDoc, both Hex dependency audits, `dialyzer`, ExUnit
-with coverage (≥85%),
-and the frontend checks: Biome (strict lint and format), `tsc`, Vitest with coverage (≥80%),
-knip, package-export and release checks, the production npm audit, extracted
-Hex/HTTP consumers, scope and filename checks, and DocShell offline/story checks.
-Because it drives the frontend tools,
-`mix check` needs Node and pnpm on `PATH`. To fix formatting first, run
-`mix format` and `pnpm format`.
+The gate compiles with warnings as errors, checks formatting, runs Credo,
+Doctor, ExDoc, Dialyzer and dependency audits, and enforces 85% Elixir coverage.
+
+Keep Node and pnpm on `PATH`. The frontend checks cover Biome, TypeScript,
+Vitest with 80% coverage, knip, package exports and the production dependency
+audit. The gate also exercises packaged Hex and HTTP consumers, release
+scripts, scope and filename rules, and DocShell offline and story checks.
+
+Run `mix format` for Elixir changes. Review the diff after `pnpm format`,
+which enables Biome's unsafe fixes.
 
 Coverage reports for local inspection: `MIX_ENV=test mix coveralls.html` (Elixir)
 and `pnpm -r test` (frontend lcov under `npm/*/coverage/`).
@@ -56,5 +56,5 @@ commits local; maintainers perform Git pushes manually.
 4. Ordinary PR CI runs the current-runtime lane on Elixir 1.20/OTP 29, omitting
    Dialyzer, the Hex consumer, and package-export checks. The HTTP consumer also
    skips because it depends on package-export checks. Manual or full-matrix
-   CI adds the compile-and-test floor leg (1.18/OTP 27) and the complete gate.
+   CI adds compilation and tests on Elixir 1.20/OTP 28 and the complete gate.
    Run the full local gate before merging code changes.

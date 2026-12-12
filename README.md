@@ -7,29 +7,14 @@
 [![CI](https://github.com/ghostshift-assembly/phoenix-assets/actions/workflows/ci.yml/badge.svg)](https://github.com/ghostshift-assembly/phoenix-assets/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/ghostshift-assembly/phoenix-assets.svg)](https://github.com/ghostshift-assembly/phoenix-assets/blob/main/LICENSE)
 
-Phoenix applications with a JavaScript frontend have two build systems and one
-shared contract. Without a clear owner, route types get copied by hand,
-Storybook drifts from Vite, and frontend process failures disappear outside the
-BEAM.
+Phoenix Assets generates TypeScript from Phoenix routes and Ash resources,
+runs Vite and Storybook under OTP in development, and checks generated files
+before deployment. The default Svelte preset includes SvelteKit, Tailwind,
+ElectricSQL, PubSub, localization, commands and sessions.
 
-`phoenix_assets` gives that boundary one owner. It supervises Vite and Storybook
-under OTP, generates TypeScript from Phoenix and Ash metadata, and records the
-result in an asset graph that can be checked before deployment. The default
-`PhoenixAssets.Presets.Svelte` covers Vite, SvelteKit, Tailwind v4, Storybook,
-ElectricSQL, PubSub, localization, commands, sessions, and Ash types.
-
-Phoenix owns application behavior and authorization; the frontend consumes
-host-declared contracts. Generation validates declarations and their route wiring.
-It does not prove that a controller actually returns the declared payload; hosts
-need runtime contract tests for that. Queries, policies and the sync backend
-remain host-owned.
-
-Sharing code across applications is not enough to place a feature here. Asset
-build/generation/supervision belongs here. The existing reporting and DocShell
-renderers are bounded adapters for upstream contracts; their presence does not
-make this a general UI or application-feature library. Runtime observation,
-browser pairing, source-edit workflows, business measurement and product layout
-belong to their host or dedicated contract/provider owners.
+Your application chooses the declarations, queries, policies and sync backend.
+Generation checks the declarations and route wiring. Use host integration
+tests to verify the response bodies that controllers actually return.
 
 DocShell completion is coordinated with the upstream `doc_shell` package.
 The [renderer tracker](https://github.com/ghostshift-assembly/phoenix-assets/blob/main/docs/plans/doc-shell-renderers.md#coordinated-completion)
@@ -62,8 +47,8 @@ consumers. Phoenix Assets 3.0 consumes the DocShell 2.0 contracts.
   regeneration writes nothing and triggers no HMR.
 - `mix phoenix_assets.doctor --production` checks the manifest, package manager,
   generated contracts, and integration requirements.
-- Long-running work emits `:telemetry` spans below `[:phoenix_assets, ...]`,
-  including `:generated`, `:manifest`, `:dev_server`, and `:doctor`.
+- Subscribe to `[:phoenix_assets, ...]` telemetry events for generation,
+  manifest loads, development processes and diagnostics.
 
 ## How it fits together
 
@@ -106,8 +91,7 @@ runtime helpers, the documentation shell, and shared frontend lint tooling.
   Ash 3.40.0 or later in the 3.x series.
 - Development supervision uses MuonTrap and requires macOS, Linux, or WSL2.
   Linux cgroups stop the whole process tree; macOS stops the immediate child.
-  Production
-  manifest serving and contract generation are platform-independent.
+  Production manifest serving and contract generation are platform-independent.
 
 ## Usage
 
@@ -244,9 +228,13 @@ end
 ```
 
 ```bash
-mix phoenix_assets.gen          # write assets/src/lib/generated/*
-mix phoenix_assets.gen --check  # CI drift gate; fails when the checked-in output is stale
+mix phoenix_assets.gen          # write changed files under assets/src/lib/generated/
+mix phoenix_assets.gen --check  # verify the files without writing them
 ```
+
+Run `mix phoenix_assets.gen --check --only types,electric` to verify just
+those contracts. Each selected kind must produce a file. Use the full check
+when the active preset determines which contracts exist.
 
 Import the typed output through `$phoenix/*` virtual modules. Sensitive and
 non-public Ash fields are excluded from generated types unless the host exposes
@@ -307,10 +295,10 @@ Wire the drift gate and the production doctor into your deploy alias:
 "assets.deploy": ["phoenix_assets.gen --check", "phoenix_assets.doctor --production", ...]
 ```
 
-`doctor --production` validates the manifest, contract freshness, bundle budgets,
-source-map leakage, and that every plugin initialises. Every long-running
-operation emits `:telemetry` under `[:phoenix_assets, ...]`; see
-`PhoenixAssets.Telemetry`.
+The production doctor checks generated contracts, build output, configured
+bundle budgets and source maps. It initializes plugins once and reports
+failures alongside the affected checks. See `PhoenixAssets.Telemetry` for
+the events emitted during a run.
 
 ### A different stack
 

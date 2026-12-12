@@ -20,7 +20,18 @@ its output. Identical inputs must retain stable ordering/bytes, no-op writes and
 `--check` drift behavior. Verify changed output independently rather than using
 the same serializer to construct the expected string.
 
-Select the affected boundary:
+For generation and diagnostics, check the following cases.
+
+- Run a scoped `--check` with a missing kind, a stale file and a matching
+  file. Assert the reported kind or path and verify the bytes on disk.
+  An empty selection must never count as a successful scoped check.
+- Set an older modification time before regenerating unchanged content.
+  Equal file bytes alone cannot detect an unnecessary rewrite.
+- Give each plugin initialization a fresh reference. Assert that production
+  [diagnostics](../../../lib/phoenix_assets/doctor.ex) and file collection
+  receive the same reference, and that failures are reported without a retry.
+
+Select the affected boundary.
 
 - Types/routes/shapes/topics/commands/session: preserve actual wire shape,
   parameters and exclusion of private/sensitive fields. Typed values do not
