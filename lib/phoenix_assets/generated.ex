@@ -56,11 +56,7 @@ defmodule PhoenixAssets.Generated do
     metadata = %{otp_app: ctx.otp_app, check: check?}
 
     Telemetry.span([:generated], metadata, fn ->
-      result =
-        with {:ok, files} <- collect_files(ctx, only, initialization) do
-          if check?, do: check(files, ctx, only), else: write(files, ctx)
-        end
-
+      result = do_generate(ctx, check?, only, initialization)
       {result, Map.merge(metadata, telemetry_metadata(result))}
     end)
   end
@@ -86,6 +82,12 @@ defmodule PhoenixAssets.Generated do
     with {:ok, files} <- collect_files(ctx, nil) do
       {fresh, stale} = Enum.split_with(files, &fresh?(&1, ctx))
       %{fresh: Enum.map(fresh, & &1.path), stale: Enum.map(stale, & &1.path)}
+    end
+  end
+
+  defp do_generate(ctx, check?, only, initialization) do
+    with {:ok, files} <- collect_files(ctx, only, initialization) do
+      if check?, do: check(files, ctx, only), else: write(files, ctx)
     end
   end
 
