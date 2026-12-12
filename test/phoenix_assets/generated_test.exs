@@ -91,11 +91,12 @@ defmodule PhoenixAssets.GeneratedTest do
     assert %{fresh: ["src/lib/generated/fake.ts"], stale: []} = Generated.status(ctx)
   end
 
-  test "output is byte-identical across runs", %{ctx: ctx, tmp: tmp} do
-    Generated.generate(ctx)
-    first = File.read!(Path.join(tmp, "src/lib/generated/fake.ts"))
-    Generated.generate(ctx)
-    assert File.read!(Path.join(tmp, "src/lib/generated/fake.ts")) == first
+  test "unchanged contracts keep their modification time", %{ctx: ctx, tmp: tmp} do
+    assert {:ok, %{written: [path]}} = Generated.generate(ctx)
+    file = Path.join(tmp, path)
+    File.touch!(file, 1_600_000_000)
+    assert {:ok, %{written: [], unchanged: [^path]}} = Generated.generate(ctx)
+    assert File.stat!(file, time: :posix).mtime == 1_600_000_000
   end
 
   test "generate/2 refuses a generated path that escapes the asset root", %{tmp: tmp} do

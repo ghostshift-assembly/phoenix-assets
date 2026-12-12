@@ -147,9 +147,12 @@ for older hosts.
 
 Rules to rely on:
 
-- Generation is deterministic and content-gated; byte-identical output is not
-  rewritten. `mix phoenix_assets.gen --check` fails on drift. Add it to
-  `assets.deploy` as a CI gate.
+- Identical output leaves existing files untouched. Run
+  `mix phoenix_assets.gen --check` in `assets.deploy` to catch missing or
+  changed files without writing them. For a scoped check such as
+  `mix phoenix_assets.gen --check --only types,electric`, each requested kind
+  must produce at least one file. Use the full check for optional integrations
+  that may produce no files.
 - A command result is a value. `runCommand` resolves to
   `{ ok: true, data }` or `{ ok: false, error, status }`; a network failure and
   an error code this build does not know both degrade to `"unknown_error"`

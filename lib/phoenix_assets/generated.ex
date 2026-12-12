@@ -35,6 +35,10 @@ defmodule PhoenixAssets.Generated do
   Returns `{:ok, %{written: [...], unchanged: [...]}}` on a write run, or
   `:ok | {:error, {:stale, paths}}` on a check run. Returns
   `{:error, {plugin, reason}}` if a plugin fails to initialise.
+
+  Pass `only: [:routes, :types]` to select kinds. In check mode, a kind
+  with no corresponding output returns `{:error, {:unmatched_kinds, kinds}}`
+  before the file contents are compared.
   """
   @spec generate(Context.t(), keyword()) ::
           {:ok, generate_result()} | :ok | {:error, term()}
@@ -73,8 +77,10 @@ defmodule PhoenixAssets.Generated do
   end
 
   defp do_generate(ctx, opts) do
-    with {:ok, files} <- collect_files(ctx, Keyword.get(opts, :only)) do
-      if Keyword.get(opts, :check, false), do: check(files, ctx), else: write(files, ctx)
+    only = Keyword.get(opts, :only)
+
+    with {:ok, files} <- collect_files(ctx, only) do
+      if Keyword.get(opts, :check, false), do: check(files, ctx, only), else: write(files, ctx)
     end
   end
 
@@ -143,7 +149,16 @@ defmodule PhoenixAssets.Generated do
     end
   end
 
-  defp check(files, ctx) do
+  defp check(files, ctx, nil), do: check_contents(files, ctx)
+
+  defp check(files, ctx, kinds) do
+    case Enum.uniq(kinds) -- Enum.map(files, & &1.kind) do
+      [] -> check_contents(files, ctx)
+      missing -> {:error, {:unmatched_kinds, missing}}
+    end
+  end
+
+  defp check_contents(files, ctx) do
     case files |> Enum.reject(&fresh?(&1, ctx)) |> Enum.map(& &1.path) do
       [] ->
         :ok

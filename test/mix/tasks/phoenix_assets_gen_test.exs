@@ -55,18 +55,43 @@ defmodule Mix.Tasks.PhoenixAssets.GenTest do
     assert File.exists?(Path.join(root, "src/lib/generated/electric.ts"))
   end
 
-  test "gen --check raises on drift, then reports up to date once written" do
-    assert_raise Mix.Error, fn -> gen(["--check"]) end
-
+  test "check reports drift without replacing existing contracts", %{root: root} do
     gen([])
     assert gen(["--check"]) =~ "up to date"
+    path = Path.join(root, "src/lib/generated/types.ts")
+    File.write!(path, "// stale\n")
+
+    assert_raise Mix.Error, ~r/stale contracts:.*types\.ts/s, fn -> gen(["--check"]) end
+    assert File.read!(path) == "// stale\n"
   end
 
-  test "gen --only restricts the generated kinds", %{root: root} do
+  test "rejects a positional check before generation", %{root: root} do
+    assert_raise Mix.Error, ~r/unexpected arguments.*check/, fn -> gen(["check"]) end
+    refute File.exists?(Path.join(root, "src/lib/generated"))
+  end
+
+  test "a scoped check requires output for every requested kind", %{root: root} do
     gen(["--only", "types"])
 
     assert File.exists?(Path.join(root, "src/lib/generated/types.ts"))
     refute File.exists?(Path.join(root, "src/lib/generated/electric.ts"))
+    assert gen(["--check", "--only", "types, types"]) =~ "up to date"
+
+    assert_raise Mix.Error, ~r/stale contracts:.*electric\.ts/s, fn ->
+      gen(["--check", "--only", "types,electric"])
+    end
+
+    for kind <- ["session", "types,session"] do
+      assert_raise Mix.Error, ~r/no generated files for.*session/, fn ->
+        gen(["--check", "--only", kind])
+      end
+    end
+
+    refute File.exists?(Path.join(root, "src/lib/generated/electric.ts"))
+  end
+
+  test "an empty selection cannot pass a check" do
+    assert_raise Mix.Error, ~r/--only requires/, fn -> gen(["--check", "--only", ", "]) end
   end
 
   test "doctor prints a grouped report" do

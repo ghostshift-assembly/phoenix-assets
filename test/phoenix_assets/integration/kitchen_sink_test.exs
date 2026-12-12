@@ -173,8 +173,7 @@ defmodule PhoenixAssets.Integration.KitchenSinkTest do
   end
 
   test "regeneration is byte-identical and writes nothing", %{ctx: ctx} do
-    assert {:ok, _} = Generated.generate(ctx)
-    assert {:ok, %{written: [], unchanged: unchanged}} = Generated.generate(ctx)
-    assert length(unchanged) >= 5
+    assert {:ok, %{written: [_ | _] = paths, unchanged: []}} = Generated.generate(ctx)
+    assert {:ok, %{written: [], unchanged: ^paths}} = Generated.generate(ctx)
   end
 end
