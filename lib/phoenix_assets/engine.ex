@@ -16,13 +16,16 @@ defmodule PhoenixAssets.Engine do
   @typedoc "A plugin after initialisation: `{module, opts, state}`."
   @type initialized :: {module(), keyword(), term()}
 
+  @typedoc "Plugin states in resolved order or the first initialization error."
+  @type init_result :: {:ok, [initialized()]} | {:error, {module(), term()}}
+
   @doc """
   Initialises every plugin in the context, in resolved order.
 
   Returns `{:ok, initialized}` or `{:error, {plugin_module, reason}}` on the
   first plugin whose `c:PhoenixAssets.Plugin.init/2` fails.
   """
-  @spec init_plugins(Context.t()) :: {:ok, [initialized()]} | {:error, {module(), term()}}
+  @spec init_plugins(Context.t()) :: init_result()
   def init_plugins(%Context{plugins: plugins} = ctx) do
     plugins
     |> Enum.reduce_while({:ok, []}, fn {module, opts}, {:ok, acc} ->

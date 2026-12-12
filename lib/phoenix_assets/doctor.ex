@@ -2,15 +2,13 @@ defmodule PhoenixAssets.Doctor do
   @moduledoc """
   Runs configuration and production-readiness diagnostics.
 
-  Collects the built-in core checks plus every plugin's `doctor_checks/2`, runs
-  each against the context, and aggregates an overall status. A check tagged
-  `production?: true` only runs under `run/2` with `production: true` (the CI/build
-  path), where it can enforce things that are meaningless in development -- a
-  present manifest, no stale generated contracts.
+  Each run initializes plugins once, then collects their `doctor_checks/2`.
+  With `production: true`, the same initialization result drives the generated
+  file and graph checks. A failed initialization is reported by each affected
+  check without retrying the plugin.
 
-  A check that raises is captured and reported as an error rather than crashing
-  the run.
-
+  Production checks also cover the build output and configured bundle budgets.
+  If a check raises, the report records the error and continues.
   """
 
   alias PhoenixAssets.{Context, Engine, Generated, Manifest, Telemetry}
@@ -28,8 +26,10 @@ defmodule PhoenixAssets.Doctor do
   def run(%Context{} = ctx, opts \\ []) do
     production? = Keyword.get(opts, :production, false)
 
+    initialization = Engine.init_plugins(ctx)
+
     results =
-      (builtin_checks(ctx) ++ plugin_checks(ctx))
+      (builtin_checks(ctx, initialization) ++ plugin_checks(ctx, initialization))
       |> Enum.filter(&include?(&1, production?))
       |> Enum.map(fn check -> {check, safe_run(check, ctx)} end)
 
@@ -51,8 +51,8 @@ defmodule PhoenixAssets.Doctor do
     kind, reason -> Check.error("check #{id} crashed: #{inspect(kind)} #{inspect(reason)}")
   end
 
-  defp plugin_checks(ctx) do
-    case Engine.init_plugins(ctx) do
+  defp plugin_checks(ctx, initialization) do
+    case initialization do
       {:ok, initialized} ->
         Engine.collect(ctx, initialized, :doctor_checks)
 
@@ -69,7 +69,7 @@ defmodule PhoenixAssets.Doctor do
     end
   end
 
-  defp builtin_checks(ctx) do
+  defp builtin_checks(ctx, initialization) do
     [
       Check.new(id: :asset_root, group: :paths, run: &asset_root_check/1),
       Check.new(id: :package_manager, group: :tooling, run: &package_manager_check/1),
@@ -78,7 +78,7 @@ defmodule PhoenixAssets.Doctor do
         id: :generated_fresh,
         group: :generated,
         production?: true,
-        run: &generated_check/1
+        run: &generated_check(&1, initialization)
       ),
       Check.new(id: :manifest_present, group: :build, production?: true, run: &manifest_check/1),
       Check.new(id: :source_maps, group: :build, production?: true, run: &source_maps_check/1),
@@ -86,7 +86,7 @@ defmodule PhoenixAssets.Doctor do
         id: :graph_complete,
         group: :generated,
         production?: true,
-        run: &graph_complete_check/1
+        run: fn _ -> graph_complete_check(initialization) end
       )
     ] ++ budget_checks(ctx)
   end
@@ -131,8 +131,8 @@ defmodule PhoenixAssets.Doctor do
     end
   end
 
-  defp generated_check(ctx) do
-    case Generated.generate(ctx, check: true) do
+  defp generated_check(ctx, initialization) do
+    case Generated.check_initialized(ctx, initialization) do
       :ok ->
         Check.ok("generated contracts are up to date")
 
@@ -144,22 +144,16 @@ defmodule PhoenixAssets.Doctor do
     end
   end
 
-  # A plugin whose init/2 fails makes the graph builder degrade to an empty graph
-  # (logged, plus a [:graph, :degraded] telemetry event, but otherwise invisible).
-  # This turns that into a red production check. Checking init_plugins/1 directly
-  # avoids false-positiving on an app that legitimately has an empty graph.
-  defp graph_complete_check(ctx) do
-    case Engine.init_plugins(ctx) do
-      {:ok, _} ->
-        Check.ok("all plugins initialise; the asset graph can be built")
+  defp graph_complete_check({:ok, _}) do
+    Check.ok("all plugins initialise; the asset graph can be built")
+  end
 
-      {:error, {module, reason}} ->
-        Check.error(
-          "plugin #{inspect(module)} failed to initialise — the asset graph would be " <>
-            "incomplete (#{inspect(reason)})",
-          "fix the plugin's configuration, then run mix phoenix_assets.gen"
-        )
-    end
+  defp graph_complete_check({:error, {module, reason}}) do
+    Check.error(
+      "plugin #{inspect(module)} failed to initialise — the asset graph would be " <>
+        "incomplete (#{inspect(reason)})",
+      "fix the plugin's configuration, then run mix phoenix_assets.gen"
+    )
   end
 
   defp manifest_check(%Context{config: %{serve_mode: :spa, spa_fallback: filename}} = ctx) do

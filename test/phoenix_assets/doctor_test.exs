@@ -31,11 +31,35 @@ defmodule PhoenixAssets.DoctorTest do
     end
   end
 
+  defmodule StatefulPlugin do
+    @moduledoc false
+    use PhoenixAssets.Plugin
+
+    def init(_, _) do
+      state = make_ref()
+      send(self(), {:init, state})
+      {:ok, state}
+    end
+
+    def doctor_checks(_, state) do
+      send(self(), {:checks, state})
+      []
+    end
+
+    def generated_files(_, state) do
+      send(self(), {:files, state})
+      []
+    end
+  end
+
   defmodule FailPlugin do
     @moduledoc false
     use PhoenixAssets.Plugin
 
-    def init(_, _), do: {:error, :boom}
+    def init(_, _) do
+      send(self(), :failed_init)
+      {:error, :boom}
+    end
   end
 
   defp ctx(plugins \\ [], opts \\ []) do
@@ -239,12 +263,27 @@ defmodule PhoenixAssets.DoctorTest do
     assert result_for(results, :source_maps).status == :ok
   end
 
+  test "a production run checks the same plugin instance throughout" do
+    context = ctx([{StatefulPlugin, []}])
+    {_, results} = Doctor.run(context, production: true)
+    assert result_for(results, :graph_complete).status == :ok
+    assert result_for(results, :generated_fresh).status == :ok
+    assert_received {:init, state}
+    assert_received {:checks, ^state}
+    assert_received {:files, ^state}
+    refute_received {:init, _}
+  end
+
   test "plugin failures fail ordinary diagnostics and never claim fresh contracts" do
     context = ctx([{FailPlugin, []}])
     assert {:error, results} = Doctor.run(context)
     assert result_for(results, :plugin_init).message =~ "FailPlugin"
+    assert_received :failed_init
     assert {:error, results} = Doctor.run(context, production: true)
     assert result_for(results, :generated_fresh).status == :error
+    assert result_for(results, :graph_complete).status == :error
+    assert_received :failed_init
+    refute_received :failed_init
   end
 
   test "source map remediation requires removing files from served output" do

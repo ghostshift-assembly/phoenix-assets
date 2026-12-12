@@ -43,11 +43,24 @@ defmodule PhoenixAssets.Generated do
   @spec generate(Context.t(), keyword()) ::
           {:ok, generate_result()} | :ok | {:error, term()}
   def generate(%Context{} = ctx, opts \\ []) do
-    check? = Keyword.get(opts, :check, false)
+    run(ctx, Keyword.get(opts, :check, false), opts[:only], nil)
+  end
+
+  @doc false
+  @spec check_initialized(Context.t(), Engine.init_result()) :: :ok | {:error, term()}
+  def check_initialized(%Context{} = ctx, initialization) do
+    run(ctx, true, nil, initialization)
+  end
+
+  defp run(ctx, check?, only, initialization) do
     metadata = %{otp_app: ctx.otp_app, check: check?}
 
     Telemetry.span([:generated], metadata, fn ->
-      result = do_generate(ctx, opts)
+      result =
+        with {:ok, files} <- collect_files(ctx, only, initialization) do
+          if check?, do: check(files, ctx, only), else: write(files, ctx)
+        end
+
       {result, Map.merge(metadata, telemetry_metadata(result))}
     end)
   end
@@ -76,16 +89,8 @@ defmodule PhoenixAssets.Generated do
     end
   end
 
-  defp do_generate(ctx, opts) do
-    only = Keyword.get(opts, :only)
-
-    with {:ok, files} <- collect_files(ctx, only) do
-      if Keyword.get(opts, :check, false), do: check(files, ctx, only), else: write(files, ctx)
-    end
-  end
-
-  defp collect_files(ctx, only) do
-    with {:ok, initialized} <- Engine.init_plugins(ctx) do
+  defp collect_files(ctx, only, initialization \\ nil) do
+    with {:ok, initialized} <- initialization || Engine.init_plugins(ctx) do
       files =
         ctx
         |> Engine.collect(initialized, :generated_files)
