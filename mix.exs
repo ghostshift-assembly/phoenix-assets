@@ -51,7 +51,7 @@ defmodule PhoenixAssets.MixProject do
 
   defp deps do
     [
-      {:phoenix, "~> 1.8 and >= 1.8.17"},
+      {:phoenix, "~> 1.8 and >= 1.8.18"},
       {:plug, "~> 1.20 and >= 1.20.4"},
       {:telemetry, "~> 1.1"},
       {:file_system, "~> 1.0"},
@@ -60,9 +60,9 @@ defmodule PhoenixAssets.MixProject do
       # both maintained majors while allowing new locks to select v2.
       {:muontrap, ">= 1.8.0 and < 3.0.0"},
       {:nimble_options, "~> 1.1"},
-      {:phoenix_live_view, "~> 1.1.34 or ~> 1.2 and >= 1.2.14", optional: true},
+      {:phoenix_live_view, "~> 1.1.36 or ~> 1.2 and >= 1.2.17", optional: true},
       doc_shell_dependency(),
-      {:ash, "~> 3.40", optional: true},
+      {:ash, "~> 3.42 and >= 3.42.1", optional: true},
       # Ash TypeScript remains an optional generator integration. The host owns
       # its sync backend; qualification must not impose a production backend pin.
       {:ash_typescript, "~> 0.17", optional: true},
