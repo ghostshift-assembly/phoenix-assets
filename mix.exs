@@ -52,7 +52,7 @@ defmodule PhoenixAssets.MixProject do
   defp deps do
     [
       {:phoenix, "~> 1.8 and >= 1.8.18"},
-      {:plug, "~> 1.20 and >= 1.20.4"},
+      {:plug, "~> 1.20 and >= 1.20.6"},
       {:telemetry, "~> 1.1"},
       {:file_system, "~> 1.0"},
       # MuonTrap 2 replaces cgroup v1 with cgroup v2. We use only the stable
@@ -68,7 +68,7 @@ defmodule PhoenixAssets.MixProject do
       {:ash_typescript, "~> 0.17", optional: true},
       {:phoenix_sync,
        github: "futhr/phoenix_sync",
-       ref: "330f0602009b7b8aca7e3140b492b5408ee276ec",
+       ref: "470e385e7a62e7ea75157a0b816aa937a51504d0",
        only: [:dev, :test]},
       {:gettext, "~> 1.0", optional: true},
       {:tidewave, "~> 0.9.2", optional: true},
@@ -81,7 +81,7 @@ defmodule PhoenixAssets.MixProject do
       {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},
       {:excoveralls, "~> 0.18", only: :test, runtime: false},
       {:simple_sat, "~> 0.1", only: :test},
-      {:bandit, "~> 1.14.1", only: :test},
+      {:bandit, "~> 1.16", only: :test},
       # The install-task test drives igniter's Phoenix generator, which is only
       # compiled when phx_new resolves as a dependency -- a globally installed
       # archive does not satisfy it.

@@ -85,7 +85,7 @@ runtime helpers, the documentation shell, and shared frontend lint tooling.
 
 ## Requirements
 
-- Elixir 1.20+, Phoenix 1.8.18+, and Plug 1.20.4+.
+- Elixir 1.20+, Phoenix 1.8.18+, and Plug 1.20.6+.
 - The optional LiveView integration requires 1.1.36 or later in the 1.1 series,
   or 1.2.17 or later in the 1.x series. The optional Ash integration requires
   Ash 3.42.1 or later in the 3.x series.
@@ -119,13 +119,15 @@ Install the TanStack peers when using `/collection`. Workspace tests exercise
 the locked clients with a controlled transport; hosts qualify their actual backend
 separately.
 
-Your application owns the sync backend. For the previously qualified PostgreSQL 18.6 /
-Electric 1.8.1 embedded stack, declare these host dependencies:
+The Phoenix Assets route tests use
+Phoenix.Sync with an HTTP fixture that returns Electric shape data. They check
+raw and decoded responses. For a host embedding Electric 1.8.1 with PostgreSQL
+18.6, start with these dependencies and verify them against your database.
 
 ```elixir
 {:phoenix_sync,
  github: "futhr/phoenix_sync",
- ref: "330f0602009b7b8aca7e3140b492b5408ee276ec"},
+ ref: "470e385e7a62e7ea75157a0b816aa937a51504d0"},
 {:electric, "~> 1.8.1", override: true}
 ```
 

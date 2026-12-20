@@ -98,10 +98,18 @@ defmodule PhoenixAssets.Integration.PhoenixSyncTest do
 
     {:ok, {_, port}} = ThousandIsland.listener_info(upstream)
 
+    raw = fetch_shape(port, true)
+    assert raw.resp_body == body
+
+    decoded = fetch_shape(port, false)
+    assert JSON.decode!(decoded.resp_body) == JSON.decode!(body)
+  end
+
+  defp fetch_shape(port, raw?) do
     client =
       SyncClient.new!(
         base_url: "http://127.0.0.1:#{port}",
-        fetch: {HTTP, request: [raw: true]}
+        fetch: {HTTP, request: [raw: raw?]}
       )
 
     Process.put({Endpoint, :api}, %ClientAdapter{client: client})
@@ -113,7 +121,6 @@ defmodule PhoenixAssets.Integration.PhoenixSyncTest do
       |> Router.call(Router.init([]))
 
     assert response.status == 200
-    assert response.resp_body == body
     assert_received {:upstream_params, %{"table" => "items", "offset" => "-1"}}
     assert Plug.Conn.get_resp_header(response, "electric-has-data") == ["true"]
     assert Plug.Conn.get_resp_header(response, "retry-after") == ["1"]
@@ -122,5 +129,6 @@ defmodule PhoenixAssets.Integration.PhoenixSyncTest do
     headers = exposed |> String.split(",") |> Enum.map(&String.trim/1)
     assert "electric-has-data" in headers
     assert "retry-after" in headers
+    response
   end
 end
