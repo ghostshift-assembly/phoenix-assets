@@ -129,6 +129,8 @@ No paid GitHub feature or repository visibility change is required.
 
 ## Prepare the shared release
 
+Limit commit subjects to 70 characters, including the prefix.
+
 [Conventional Commits](https://www.conventionalcommits.org) drive the shared
 version (`feat:`, `fix:`, `docs:`, `chore:`). Mark breaking changes with `!`
 (`feat!:`); do not use a `BREAKING CHANGE:` footer because `git_ops` mis-parses it.
