@@ -67,8 +67,8 @@ defmodule PhoenixAssets.Manifest do
 
     %{
       file: prefix(own),
-      css: css |> Enum.uniq() |> Enum.map(&prefix/1),
-      imports: files |> List.delete(own) |> Enum.uniq() |> Enum.map(&prefix/1),
+      css: hrefs(css),
+      imports: files |> hrefs() |> List.delete(prefix(own)),
       integrity: integrity
     }
   end
@@ -117,7 +117,7 @@ defmodule PhoenixAssets.Manifest do
   def css(manifest, key) do
     _ = entry!(manifest, key)
     {_, css, _} = collect(manifest, key)
-    css |> Enum.uniq() |> Enum.map(&prefix/1)
+    hrefs(css)
   end
 
   @doc "Transitively imported chunk files for `key`, excluding its own file."
@@ -126,10 +126,7 @@ defmodule PhoenixAssets.Manifest do
     own = entry!(manifest, key)["file"]
     {files, _, _} = collect(manifest, key)
 
-    files
-    |> List.delete(own)
-    |> Enum.uniq()
-    |> Enum.map(&prefix/1)
+    files |> hrefs() |> List.delete(prefix(own))
   end
 
   @doc "Module preload targets for `key` (its transitively imported chunk files)."
@@ -193,6 +190,9 @@ defmodule PhoenixAssets.Manifest do
       end)
     end
   end
+
+  # `a.css` and `/a.css` are the same file, so prefix before removing duplicates.
+  defp hrefs(paths), do: paths |> Enum.map(&prefix/1) |> Enum.uniq()
 
   defp prefix("/" <> _ = path), do: path
   defp prefix("http://" <> _ = url), do: url

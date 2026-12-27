@@ -158,6 +158,25 @@ defmodule PhoenixAssets.ManifestTest do
     assert_raise KeyError, fn -> Manifest.resolve!(manifest, "absent") end
   end
 
+  test "names every file once, with and without a leading slash" do
+    manifest = %{
+      "app" => %{
+        "file" => "app.js",
+        "css" => ["a.css", "/a.css"],
+        "imports" => ["same", "chunk", "slash"]
+      },
+      "same" => %{"file" => "/app.js"},
+      "chunk" => %{"file" => "chunk.js"},
+      "slash" => %{"file" => "/chunk.js"}
+    }
+
+    assert %{file: "/app.js", css: ["/a.css"], imports: ["/chunk.js"]} =
+             Manifest.resolve!(manifest, "app")
+
+    assert Manifest.css(manifest, "app") == ["/a.css"]
+    assert Manifest.imports(manifest, "app") == ["/chunk.js"]
+  end
+
   test "rejects malformed chunks and relationship fields at the file boundary" do
     path =
       Path.join(
