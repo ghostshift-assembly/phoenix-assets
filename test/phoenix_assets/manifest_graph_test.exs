@@ -1,0 +1,30 @@
+defmodule PhoenixAssets.ManifestGraphTest do
+  @moduledoc false
+
+  use ExUnit.Case, async: true
+
+  alias PhoenixAssets.Manifest
+
+  test "cyclic imports normalize files and styles before deduplication" do
+    entries = %{
+      "a" => %{
+        "file" => "a.js",
+        "imports" => ["b", "missing", "c"],
+        "css" => ["a.css"],
+        "integrity" => "one"
+      },
+      "b" => %{"file" => "/b.js", "imports" => ["a", "c"], "css" => ["/a.css", "b.css"]},
+      "c" => %{
+        "file" => "b.js",
+        "imports" => ["b"],
+        "css" => ["/b.css", "c.css"],
+        "integrity" => "two"
+      }
+    }
+
+    assert Manifest.imports(entries, "a") == ["/b.js"]
+    assert Manifest.css(entries, "a") == ["/a.css", "/b.css", "/c.css"]
+    assert Manifest.subresource_integrity(entries, "a") == %{"/a.js" => "one", "/b.js" => "two"}
+    assert_raise KeyError, fn -> Manifest.css(entries, "missing") end
+  end
+end
