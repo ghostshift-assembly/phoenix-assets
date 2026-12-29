@@ -250,6 +250,10 @@
 :where(.doc-shell) article {
   line-height: 1.6;
 }
+/* Keep row labels readable beside long, unbroken values in two-column tables. */
+:where(.doc-shell) tr > :first-child:nth-last-child(2) {
+  min-inline-size: 10ch;
+}
 :where(.doc-shell) pre,
 :where(.doc-shell) .doc-table {
   max-width: 100%;

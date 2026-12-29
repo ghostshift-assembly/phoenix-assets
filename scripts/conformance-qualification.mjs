@@ -176,6 +176,21 @@ export async function qualifyConformance(browser, origin, output, hostedOrigin) 
               await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
               `${renderer}/${id}/${width}: overflow`,
             )
+            if (id === "renderer:long") {
+              const labels = page.locator("main table tr > :first-child")
+              const lines = await labels.evaluateAll((cells) =>
+                cells.map((cell) => {
+                  const range = document.createRange()
+                  range.selectNodeContents(cell)
+                  return range.getClientRects().length
+                }),
+              )
+              assert.deepEqual(
+                lines,
+                Array(13).fill(1),
+                `${renderer}/${width}/${theme}: the header and 12 short row labels must fit on one line`,
+              )
+            }
             await page.evaluate(() => scrollTo(0, 0))
             await page.screenshot({
               fullPage: true,
