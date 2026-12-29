@@ -90,6 +90,10 @@ jobs:
       - run: pnpm build:doc-shell-assets
         if: matrix.check == 'elixir'
 
+      # The reporting layout and contrast checks run in Chromium.
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+        if: matrix.check != 'elixir'
+
       # OTP 28 leg: compile (warnings as errors) + ExUnit only. Formatting,
       # static analysis, and the frontend run once, on the latest toolchain.
       - run: mix compile --warnings-as-errors

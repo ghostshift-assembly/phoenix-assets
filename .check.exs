@@ -31,6 +31,9 @@
     {:biome, command: "pnpm lint", deps: [:pnpm_install]},
     {:typecheck, command: "pnpm typecheck", deps: [:pnpm_install]},
     {:vitest, command: "pnpm test", deps: [:pnpm_install]},
+    ## Report layout and text contrast in Chromium. Install the browser once with
+    ## `pnpm exec playwright install --only-shell chromium`.
+    {:reporting_browser, command: "pnpm test:reporting-browser", deps: [:pnpm_install]},
     {:knip, command: "pnpm knip", deps: [:pnpm_install]},
     {:check_exports, command: "pnpm check:exports", deps: [:pnpm_install]},
     {:release_tests, command: "pnpm test:release", deps: [:pnpm_install]},

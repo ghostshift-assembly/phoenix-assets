@@ -8,6 +8,7 @@ This repository contains one Elixir package and four npm packages
 ```bash
 mix deps.get
 pnpm install
+pnpm exec playwright install --only-shell chromium
 ```
 
 Use the Elixir, Erlang and Node versions in `.tool-versions` and the pnpm
@@ -27,7 +28,8 @@ Doctor, ExDoc, Dialyzer and dependency audits, and enforces 85% Elixir coverage.
 
 Keep Node and pnpm on `PATH`. The frontend checks cover Biome, TypeScript,
 Vitest with 80% coverage, knip, package exports and the production dependency
-audit. The gate also exercises packaged Hex and HTTP consumers, release
+audit. Chromium checks the report renderer's layout and text contrast at 320 and
+1280 CSS pixels. The gate also exercises packaged Hex and HTTP consumers, release
 scripts, scope and filename rules, and DocShell offline and story checks.
 
 Run `mix format` for Elixir changes. Review the diff after `pnpm format`,

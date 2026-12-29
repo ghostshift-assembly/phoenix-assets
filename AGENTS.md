@@ -62,6 +62,7 @@ far as the named contract or observed evidence supports.
 ```bash
 mix deps.get
 pnpm install
+pnpm exec playwright install --only-shell chromium
 ```
 
 The dev toolchain is pinned in `.tool-versions` (Erlang/OTP 29, Elixir 1.20,
@@ -87,8 +88,9 @@ It runs: `compile --warnings-as-errors`, `format --check-formatted`,
 (`scripts/check-boundary.mjs`, see below). It also requires the npm production
 security audit, release checks, and a minimal consumer of the built Hex tarball
 with no optional dependencies. It also checks DocShell source for direct network
-asset references. It therefore requires Node + pnpm on
-PATH. Config lives in `.check.exs`, `.doctor.exs`, `coveralls.json`, `.credo.exs`,
+asset references, and checks report layout and text contrast in Chromium
+(`pnpm test:reporting-browser`). It therefore requires Node + pnpm on
+PATH and Playwright's Chromium. Config lives in `.check.exs`, `.doctor.exs`, `coveralls.json`, `.credo.exs`,
 `biome.json`, `knip.json`.
 
 Useful narrower commands: `mix test`, `MIX_ENV=test mix coveralls.html`,
