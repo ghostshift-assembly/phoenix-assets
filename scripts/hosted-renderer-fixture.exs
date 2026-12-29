@@ -117,6 +117,10 @@ defmodule Consumer.FixtureEndpoint do
   plug(Plug.Static, at: "/live", from: {:phoenix_live_view, "priv/static"})
   plug(Plug.Static, at: "/client", from: Application.compile_env!(:consumer, :fixture_client))
 
+  # Plug.Static serves files. Match the directory indexes provided by
+  # the static-site fixture when a LiveView search opens an article.
+  plug(:search_index)
+
   for adapter <- ~w(json pagefind) do
     plug(Plug.Static,
       at: "/#{adapter}",
@@ -141,6 +145,14 @@ defmodule Consumer.FixtureEndpoint do
 
   plug(Plug.Session, @session)
   plug(Consumer.FixtureRouter)
+
+  defp search_index(%{path_info: [adapter | _]} = conn, _) when adapter in ~w(json pagefind) do
+    if String.ends_with?(conn.request_path, "/"),
+      do: %{conn | path_info: conn.path_info ++ ["index.html"]},
+      else: conn
+  end
+
+  defp search_index(conn, _), do: conn
 end
 
 Application.put_env(:consumer, Consumer.FixtureEndpoint,

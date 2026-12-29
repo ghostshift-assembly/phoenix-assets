@@ -259,7 +259,9 @@ each with weights 4, 2 and 1. Sort by descending total, then ascending
 route and ID in UTF-8 byte order. Preserve input order for equal keys.
 Empty queries give all filtered records equal weight. The packaged browser
 checks compare ordered routes. Pagefind owns its ranking, so that comparison
-checks membership and filters.
+checks membership and filters. After Enter, the selected route must
+load the expected article. A URL change alone cannot establish successful
+navigation. A failed document response fails the browser check.
 
 The HEEx search component also accepts `presentation: :inline`. It uses a
 non-modal section within the host's content layout, leaving surrounding links

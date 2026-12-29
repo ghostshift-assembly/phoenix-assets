@@ -80,6 +80,12 @@ decomposed accents, both lowercase sigmas and a result limit inside a tie.
 The browser qualification script preserves the producer's order for JSON.
 It compares membership for Pagefind, which has its own ranking.
 
+The hosted fixture used to accept a URL change on Enter even when the
+document returned HTTP 500. The exported guide lives at a directory
+index. The fixture now serves that file for both adapters. The test
+checks document responses and waits for the guide heading. The two
+previously failing LiveView requests returned HTTP 200 on replay.
+
 ### Earlier release qualification
 
 - DocShell full gate: 441 checks (16 doctests, 35 properties, 390 tests), 95.6%

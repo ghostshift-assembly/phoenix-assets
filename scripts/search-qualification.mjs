@@ -20,6 +20,11 @@ export async function qualifySearch(browser, origin, fixture, hostedOrigin) {
       })
       const page = await context.newPage()
       page.setDefaultTimeout(15_000)
+      page.on("response", (response) => {
+        if (response.request().resourceType() === "document" && response.status() >= 400) {
+          errors.push(`document ${response.status()} at ${response.url()}`)
+        }
+      })
       page.on("pageerror", (error) => errors.push(error.message))
       try {
         const url =
@@ -108,8 +113,9 @@ export async function qualifySearch(browser, origin, fixture, hostedOrigin) {
           .getAttribute("href")
         await page.keyboard.press("Enter")
         await page.waitForURL(new URL(destination, page.url()).href)
-        cases.push(`${renderer}/${adapter}: Enter follows the selected admitted route`)
+        await page.getByRole("heading", { name: "Portable guide", exact: true }).waitFor()
         assert.deepEqual(errors, [], `${renderer}/${adapter}: browser errors`)
+        cases.push(`${renderer}/${adapter}: Enter loads the selected article`)
       } finally {
         await context.close()
       }
