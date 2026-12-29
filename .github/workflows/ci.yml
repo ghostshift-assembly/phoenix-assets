@@ -13,6 +13,9 @@ on:
     secrets:
       CODECOV_TOKEN:
         required: false
+  schedule:
+    # Fridays, so that the results are in for the weekend.
+    - cron: "17 4 * * 5"
 
 # Supersede an in-flight run when a new commit lands on the same ref, so a
 # quick force-push does not queue redundant CI. `main` pushes keep a stable
