@@ -5,6 +5,47 @@ See [Conventional Commits](Https://conventionalcommits.org) for commit guideline
 
 <!-- changelog -->
 
+## [v3.1.0](https://github.com/ghostshift-assembly/phoenix-assets/compare/v3.0.1...v3.1.0) (2026-12-29)
+
+
+
+
+### Features:
+
+* doctor: configure the SPA fallback filename by Tobias Bohwalli
+
+### Bug Fixes:
+
+* doc-shell: keep two-column table labels readable by Tobias Bohwalli
+
+* svelte: scroll wide report tables instead of splitting words by Tobias Bohwalli
+
+* doc-shell: keep producer search order across browser locales by Tobias Bohwalli
+
+* manifest: resolve aliases before emitting CDN links by Tobias Bohwalli
+
+* ci: refresh locked packages flagged by Hex by Tobias Bohwalli
+
+* manifest: list every file once despite a leading slash by Tobias Bohwalli
+
+* sync: update phoenix sync and verify decoded shape responses by futhr
+
+* require patched Phoenix, LiveView and Ash releases by futhr
+
+* doctor: share one plugin initialization across production checks by futhr
+
+* gen: reject stray arguments and empty scoped checks by futhr
+
+* deps: update audited dependency locks by Tobias Bohwalli
+
+* deps: patch the Phoenix rendering dependencies by futhr
+
+* svelte: keep portable reports readable at compact widths by Tobias Bohwalli
+
+* deps: update vulnerable rendering dependencies by Tobias Bohwalli
+
+* doc-shell: reject origin-changing control characters by Tobias Bohwalli
+
 ## [v3.0.1](https://github.com/ghostshift-assembly/phoenix-assets/compare/v3.0.0...v3.0.1) (2026-10-30)
 
 
