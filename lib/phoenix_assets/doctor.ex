@@ -250,9 +250,8 @@ defmodule PhoenixAssets.Doctor do
   end
 
   defp entry_weight(ctx, manifest, entry) do
-    hrefs =
-      [Manifest.file(manifest, entry) | Manifest.imports(manifest, entry)] ++
-        Manifest.css(manifest, entry)
+    resolved = Manifest.resolve!(manifest, entry)
+    hrefs = [resolved.file | resolved.imports] ++ resolved.css
 
     hrefs
     |> Enum.map(&Path.join(ctx.static_root, String.trim_leading(&1, "/")))
@@ -263,7 +262,6 @@ defmodule PhoenixAssets.Doctor do
       end
     end)
   rescue
-    # Manifest.file/2 raises KeyError for an unknown entry key.
     e in KeyError -> {:error, e}
   end
 end

@@ -55,6 +55,39 @@ defmodule PhoenixAssets.ComponentsTest do
     refute html =~ ~s(id="svelte-Dashboard")
   end
 
+  test "the rendered head contains each served URL once after applying the CDN base" do
+    build = Application.fetch_env(:phoenix_assets, :build)
+
+    on_exit(fn ->
+      case build do
+        :error -> Application.delete_env(:phoenix_assets, :build)
+        {:ok, opts} -> Application.put_env(:phoenix_assets, :build, opts)
+      end
+    end)
+
+    base = "https://cdn.example"
+    Application.put_env(:phoenix_assets, :build, asset_url: base)
+
+    :persistent_term.put({ManifestServer, :manifest}, %{
+      "main" => %{"file" => "main.js", "css" => ["main.css"], "imports" => ["same"]},
+      "same" => %{
+        "file" => base <> "/main.js",
+        "css" => [base <> "/main.css"],
+        "imports" => ["vendor", "vendor2"]
+      },
+      "vendor" => %{"file" => "/vendor.js"},
+      "vendor2" => %{"file" => base <> "/vendor.js", "integrity" => "sha384-V"}
+    })
+
+    html = render_component(&Components.vite_assets/1, entry: "main")
+
+    for path <- ~w(main.js main.css vendor.js) do
+      assert length(:binary.matches(html, base <> "/" <> path)) == 1
+    end
+
+    assert html =~ ~s(integrity="sha384-V")
+  end
+
   test "vite_assets emits modulepreload links, with SRI when the manifest carries it" do
     manifest = %{
       "src/app.ts" => %{

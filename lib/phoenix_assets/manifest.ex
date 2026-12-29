@@ -2,25 +2,26 @@ defmodule PhoenixAssets.Manifest do
   @moduledoc """
   Parses and queries a Vite build manifest.
 
-  Vite writes a `manifest.json` keyed by source path; each entry records its
-  hashed output `file`, its `css`, and the chunk `imports` it depends on (by
-  manifest key). This module resolves those relationships -- recursively
-  following `imports` and de-duplicating -- so a caller can ask "for this entry,
-  what stylesheet links, script src, and module preloads do I emit?".
+  Vite identifies chunks by source key. The browser requests files by URL.
+  Different keys may serve the same URL and still import different chunks.
+  Resolution follows each reachable key once in depth-first order, then
+  emits each served URL once per list. It never preloads the entry itself.
 
-  Root-relative paths are prefixed with `/` (Vite emits them relative to the
-  served static root); absolute `http(s)://` URLs -- an entry Vite resolves to a
-  CDN origin -- pass through unchanged.
-
-  The query functions (`file/2`, `css/2`, `imports/2`, `subresource_integrity/2`)
-  all raise `KeyError` when the requested top-level `key` is absent; transitive
-  imports missing from the manifest are skipped.
-
+  An optional asset base applies to local paths. Absolute HTTP and HTTPS
+  URLs keep their original origin. An absent entry raises `KeyError`.
+  Missing transitive imports are skipped. Conflicting integrity values
+  for the same served file raise `ArgumentError` during resolution.
   """
 
   alias PhoenixAssets.Telemetry
 
   @type t :: %{optional(String.t()) => map()}
+  @type resolved :: %{
+          file: String.t(),
+          css: [String.t()],
+          imports: [String.t()],
+          integrity: %{String.t() => String.t()}
+        }
 
   @doc "Loads and decodes a Vite manifest from `path`."
   @spec load(Path.t()) :: {:ok, t()} | {:error, term()}
@@ -54,23 +55,21 @@ defmodule PhoenixAssets.Manifest do
 
   defp valid_chunk?(_), do: false
 
-  @doc "Resolves an entry's file, stylesheets, imports, and integrity in one graph traversal."
-  @spec resolve!(t(), String.t()) :: %{
-          file: String.t(),
-          css: [String.t()],
-          imports: [String.t()],
-          integrity: %{String.t() => String.t()}
-        }
-  def resolve!(manifest, key) do
-    own = manifest |> entry!(key) |> Map.fetch!("file")
-    {files, css, integrity} = collect(manifest, key)
+  @doc """
+  Resolves the entry, stylesheets, static imports and integrity in one walk.
 
-    %{
-      file: prefix(own),
-      css: hrefs(css),
-      imports: files |> hrefs() |> List.delete(prefix(own)),
-      integrity: integrity
-    }
+  The optional asset base is applied before comparing URLs. For example,
+  with `"https://cdn.example"` as the base, `"app.js"` and
+  `"https://cdn.example/app.js"` refer to the same file.
+  """
+  @spec resolve!(t(), String.t(), String.t() | nil) :: resolved()
+  def resolve!(manifest, key, asset_url \\ nil) do
+    _ = entry!(manifest, key)
+    base = base_url(asset_url)
+    initial = {%{}, [], [], %{}}
+    {_, files, styles, integrity} = walk([key], manifest, base, initial)
+    [file | imports] = ordered_urls(files)
+    %{file: file, css: ordered_urls(styles), imports: imports, integrity: integrity}
   end
 
   @doc """
@@ -99,8 +98,10 @@ defmodule PhoenixAssets.Manifest do
       iex> PhoenixAssets.Manifest.file(manifest, "src/app.ts")
       "/assets/app-Cw3Qz1.js"
   """
-  @spec file(t(), String.t()) :: String.t()
-  def file(manifest, key), do: manifest |> entry!(key) |> Map.fetch!("file") |> prefix()
+  @spec file(t(), String.t(), String.t() | nil) :: String.t()
+  def file(manifest, key, asset_url \\ nil) do
+    manifest |> entry!(key) |> Map.fetch!("file") |> href(base_url(asset_url))
+  end
 
   @doc """
   All stylesheet hrefs for `key`, including those of its transitive imports.
@@ -114,20 +115,11 @@ defmodule PhoenixAssets.Manifest do
       ["/assets/app.css"]
   """
   @spec css(t(), String.t()) :: [String.t()]
-  def css(manifest, key) do
-    _ = entry!(manifest, key)
-    {_, css, _} = collect(manifest, key)
-    hrefs(css)
-  end
+  def css(manifest, key), do: resolve!(manifest, key).css
 
   @doc "Transitively imported chunk files for `key`, excluding its own file."
   @spec imports(t(), String.t()) :: [String.t()]
-  def imports(manifest, key) do
-    own = entry!(manifest, key)["file"]
-    {files, _, _} = collect(manifest, key)
-
-    files |> hrefs() |> List.delete(prefix(own))
-  end
+  def imports(manifest, key), do: resolve!(manifest, key).imports
 
   @doc "Module preload targets for `key` (its transitively imported chunk files)."
   @spec preload_links(t(), String.t()) :: [String.t()]
@@ -150,52 +142,44 @@ defmodule PhoenixAssets.Manifest do
       %{"/assets/app.js" => "sha384-abc"}
   """
   @spec subresource_integrity(t(), String.t()) :: %{String.t() => String.t()}
-  def subresource_integrity(manifest, key) do
-    _ = entry!(manifest, key)
-    {_, _, integrity} = collect(manifest, key)
-    integrity
+  def subresource_integrity(manifest, key), do: resolve!(manifest, key).integrity
+
+  # Prepend the children to a work list so that long import chains
+  # preserve depth-first order without keeping earlier states alive.
+  defp walk([], _, _, state), do: state
+
+  defp walk([key | rest], manifest, base, {visited, _, _, _} = state)
+       when is_map_key(visited, key) or not is_map_key(manifest, key),
+       do: walk(rest, manifest, base, state)
+
+  defp walk([key | rest], manifest, base, {visited, files, styles, integrity}) do
+    chunk = Map.fetch!(manifest, key)
+    file = href(Map.fetch!(chunk, "file"), base)
+    styles = Enum.reduce(Map.get(chunk, "css", []), styles, &[href(&1, base) | &2])
+    integrity = put_integrity(integrity, file, Map.get(chunk, "integrity"))
+    state = {Map.put(visited, key, true), [file | files], styles, integrity}
+    walk(Map.get(chunk, "imports", []) ++ rest, manifest, base, state)
   end
 
-  # Single visited-set graph walk over `key` and its transitive imports,
-  # gathering chunk files, stylesheet hrefs, and SRI hashes in one pass. Files
-  # and css are prepended in pre-order and reversed once (no quadratic append).
-  defp collect(manifest, key) do
-    {_, files, css, integrity} =
-      walk(manifest, key, {%{}, [], [], %{}})
+  defp put_integrity(integrity, _, nil), do: integrity
 
-    {Enum.reverse(files), Enum.reverse(css), integrity}
-  end
-
-  defp walk(manifest, key, {visited, files, css, integrity} = acc) do
-    if Map.has_key?(visited, key) do
-      acc
-    else
-      chunk = Map.get(manifest, key, %{})
-      visited = Map.put(visited, key, true)
-
-      files = if chunk["file"], do: [chunk["file"] | files], else: files
-      css = chunk |> Map.get("css", []) |> Enum.reduce(css, &[&1 | &2])
-
-      integrity =
-        if is_binary(chunk["file"]) and is_binary(chunk["integrity"]) do
-          Map.put(integrity, prefix(chunk["file"]), chunk["integrity"])
-        else
-          integrity
-        end
-
-      chunk
-      |> Map.get("imports", [])
-      |> Enum.reduce({visited, files, css, integrity}, fn import, a ->
-        walk(manifest, import, a)
-      end)
+  defp put_integrity(integrity, file, hash) do
+    case integrity do
+      %{^file => ^hash} -> integrity
+      %{^file => _} -> raise ArgumentError, "conflicting integrity values for #{inspect(file)}"
+      _ -> Map.put(integrity, file, hash)
     end
   end
 
-  # `a.css` and `/a.css` are the same file, so prefix before removing duplicates.
-  defp hrefs(paths), do: paths |> Enum.map(&prefix/1) |> Enum.uniq()
+  defp ordered_urls(reversed), do: reversed |> Enum.reverse() |> Enum.uniq()
 
-  defp prefix("/" <> _ = path), do: path
-  defp prefix("http://" <> _ = url), do: url
-  defp prefix("https://" <> _ = url), do: url
-  defp prefix(path), do: "/" <> path
+  defp base_url(nil), do: ""
+  defp base_url(base), do: String.trim_trailing(base, "/")
+
+  defp href("http://" <> _ = url, _), do: url
+  defp href("https://" <> _ = url, _), do: url
+  defp href("/" <> _ = path, ""), do: path
+  defp href(path, ""), do: "/" <> path
+  defp href("/" <> _ = path, base), do: IO.iodata_to_binary([base, path])
+  defp href(path, base), do: IO.iodata_to_binary([base, ?/, path])
 end

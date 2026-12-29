@@ -92,9 +92,11 @@ defmodule PhoenixAssets do
   manifest (`integrity` is a possibly-empty `href => hash` map, populated only
   when the manifest carries SRI metadata). When
   `config :phoenix_assets, :build, asset_url: "https://cdn.example.com"` is
-  set, every href (including the integrity keys) is prefixed with it. In
-  development returns `:dev` so callers emit dev-server URLs. Raises if a
-  manifest is expected but unavailable.
+  set, local paths use that base. Absolute URLs keep their own origin.
+  The served URLs also identify integrity values. Conflicting values for
+  one reachable file raise `ArgumentError`. In development this returns
+  `:dev` so callers emit dev-server URLs. Raises if a manifest is expected
+  but unavailable.
   """
   @spec entry!(String.t()) ::
           %{
@@ -113,7 +115,7 @@ defmodule PhoenixAssets do
         raise "phoenix_assets: Vite manifest unavailable (#{inspect(reason)}). Run `mix assets.build`."
 
       manifest ->
-        manifest |> Manifest.resolve!(key) |> apply_asset_url()
+        Manifest.resolve!(manifest, key, asset_url())
     end
   end
 
@@ -135,7 +137,7 @@ defmodule PhoenixAssets do
         raise "phoenix_assets: Vite manifest unavailable (#{inspect(reason)}). Run `mix assets.build`."
 
       manifest ->
-        prefix_asset_url(Manifest.file(manifest, key))
+        Manifest.file(manifest, key, asset_url())
     end
   end
 
@@ -186,41 +188,7 @@ defmodule PhoenixAssets do
     "http://#{host}:#{port}"
   end
 
-  defp apply_asset_url(resolved) do
-    case asset_url() do
-      nil ->
-        resolved
-
-      base ->
-        %{
-          file: join_asset_url(base, resolved.file),
-          css: Enum.map(resolved.css, &join_asset_url(base, &1)),
-          imports: Enum.map(resolved.imports, &join_asset_url(base, &1)),
-          integrity:
-            Map.new(resolved.integrity, fn {href, hash} -> {join_asset_url(base, href), hash} end)
-        }
-    end
-  end
-
-  defp prefix_asset_url(href) do
-    case asset_url() do
-      nil -> href
-      base -> join_asset_url(base, href)
-    end
-  end
-
-  # Absolute hrefs (a manifest entry served from its own origin) already carry a
-  # scheme; prefixing the CDN base would produce "https://cdn...https://...".
-  defp join_asset_url(_, "http://" <> _ = href), do: href
-  defp join_asset_url(_, "https://" <> _ = href), do: href
-  defp join_asset_url(base, href), do: base <> href
-
-  defp asset_url do
-    case Application.get_env(:phoenix_assets, :build, [])[:asset_url] do
-      nil -> nil
-      base -> String.trim_trailing(base, "/")
-    end
-  end
+  defp asset_url, do: Application.get_env(:phoenix_assets, :build, [])[:asset_url]
 
   @doc """
   Loads the asset graph (`graph.json`), or an empty map if none has been built.

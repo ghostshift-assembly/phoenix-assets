@@ -40,6 +40,11 @@ manifest.
   required peers under PHA.02 PROF-1. A newer package does not authorize a new
   inspector, runtime endpoint or collector to start in the host.
 
+- Use `PhoenixAssets.entry!/1` for production tags. The resolver applies
+  `:asset_url` before deduplicating served URLs. Absolute HTTP and HTTPS
+  URLs keep their own origin. If aliases supply conflicting integrity
+  values, fix the manifest or CDN mapping before serving that entry.
+
 - Configure the generated-contract alias with SvelteKit, matching
   `generated_dir`. SvelteKit 3 reads Vite plugin options, which recent 2.x
   versions also support:

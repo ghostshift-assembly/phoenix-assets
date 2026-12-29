@@ -288,6 +288,13 @@ a Speculation Rules prefetch block for the page routes in the asset graph. Set
 `config :phoenix_assets, :build, asset_url:` for a CDN, or add
 `plug PhoenixAssets.EarlyHints, entry: "src/app.ts"` for HTTP 103 Early Hints.
 
+Resolution follows static imports in depth-first order, even when two
+keys serve the same file. Each preload and stylesheet URL appears once
+after applying `:asset_url`. Absolute HTTP and HTTPS URLs retain their own
+origin. Two reachable chunks with conflicting integrity values for the same
+served file raise `ArgumentError`. Check the build output and CDN mappings
+if this happens.
+
 ### Ship
 
 Wire the drift gate and the production doctor into your deploy alias:

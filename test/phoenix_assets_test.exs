@@ -62,6 +62,51 @@ defmodule PhoenixAssetsTest do
     assert PhoenixAssets.vite_dev_url("app.js") == "http://127.0.0.1:5173/app.js"
   end
 
+  test "entry lookup merges served URLs without skipping imports of their aliases" do
+    base = "https://cdn.example.com/pkg"
+    Application.put_env(:phoenix_assets, :build, asset_url: base <> "/")
+
+    entries = %{
+      "app" => %{
+        "file" => "app.js",
+        "css" => ["a.css"],
+        "imports" => ["again", "vendor"]
+      },
+      "again" => %{
+        "file" => base <> "/app.js",
+        "imports" => ["also_vendor", "app"],
+        "integrity" => "sha384-A",
+        "css" => [base <> "/a.css", "/b.css"]
+      },
+      "vendor" => %{"file" => "vendor.js", "integrity" => "sha384-V"},
+      "also_vendor" => %{
+        "file" => base <> "/vendor.js",
+        "imports" => ["extra"],
+        "integrity" => "sha384-V"
+      },
+      "extra" => %{"file" => "https://other.example/extra.js"}
+    }
+
+    :persistent_term.put({ManifestServer, :manifest}, entries)
+    app = base <> "/app.js"
+    vendor = base <> "/vendor.js"
+
+    assert PhoenixAssets.entry!("app") == %{
+             file: app,
+             css: [base <> "/a.css", base <> "/b.css"],
+             imports: [vendor, "https://other.example/extra.js"],
+             integrity: %{app => "sha384-A", vendor => "sha384-V"}
+           }
+
+    assert PhoenixAssets.asset_path("again") == app
+    assert PhoenixAssets.asset_path("app") == app
+
+    conflict = put_in(entries, ["app", "integrity"], "sha384-X")
+    :persistent_term.put({ManifestServer, :manifest}, conflict)
+
+    assert_raise ArgumentError, ~r/conflicting integrity/, fn -> PhoenixAssets.entry!("app") end
+  end
+
   test "entry!/1 and asset_path/1 apply the configured :asset_url prefix" do
     :persistent_term.put(
       {ManifestServer, :manifest},

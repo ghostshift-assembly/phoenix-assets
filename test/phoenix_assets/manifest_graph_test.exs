@@ -5,6 +5,27 @@ defmodule PhoenixAssets.ManifestGraphTest do
 
   alias PhoenixAssets.Manifest
 
+  test "integrity values must agree for a reachable file, even under another key" do
+    entries = %{
+      "app" => %{"file" => "app.js", "integrity" => "one", "dynamicImports" => ["alias"]},
+      "alias" => %{"file" => "/app.js", "integrity" => "two"}
+    }
+
+    assert Manifest.subresource_integrity(entries, "app") == %{"/app.js" => "one"}
+
+    for {key, other} <- [{"app", "alias"}, {"alias", "app"}] do
+      conflict = put_in(entries, [key, "imports"], [other])
+
+      assert_raise ArgumentError, ~r/conflicting integrity/, fn ->
+        Manifest.resolve!(conflict, key)
+      end
+
+      assert_raise ArgumentError, ~r/conflicting integrity/, fn ->
+        Manifest.subresource_integrity(conflict, key)
+      end
+    end
+  end
+
   test "cyclic imports normalize files and styles before deduplication" do
     entries = %{
       "a" => %{
