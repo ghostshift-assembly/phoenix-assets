@@ -167,7 +167,7 @@ const toggleTable = () => {
   header { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
   h2, p { margin: 0; } h2 { font-size: 1rem; } header p { margin-block-start: 0.25rem; color: var(--pa-report-muted, color-mix(in srgb, currentColor 70%, transparent)); }
   .pa-report-summary { color: var(--pa-report-muted, color-mix(in srgb, currentColor 70%, transparent)); }
-  button { min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--pa-report-border, currentColor); border-radius: 0.5rem; background: var(--pa-report-control, transparent); color: inherit; font: inherit; }
+  button { overflow-wrap: break-word; min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--pa-report-border, currentColor); border-radius: 0.5rem; background: var(--pa-report-control, transparent); color: inherit; font: inherit; }
   button:focus-visible { outline: 2px solid var(--pa-report-focus, currentColor); outline-offset: 2px; }
   .pa-report-chart { min-height: 18rem; } .pa-report-sparkline { min-height: 5rem; }
   .pa-report-number { font-size: clamp(2rem, 8vw, 4rem); font-variant-numeric: tabular-nums; }

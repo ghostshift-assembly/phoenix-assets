@@ -97,6 +97,12 @@ neither LayerChart nor its chart dependencies. Pass the contract across the wire
 not renderer options, and supply semantic CSS tokens and domain chrome around
 the shared components.
 
+Tables keep whole words and scroll sideways inside their panel when the columns
+do not fit; the scroll region is a tab stop. Set `--pa-report-surface` to an
+opaque color together with `--pa-report-foreground`. Without a surface color,
+accessibility scanners cannot resolve the background of cells that are scrolled
+out of view.
+
 This is a breaking installation change from 1.x to 2.x. Before
 upgrading a reporting host, add `layerchart@2.9.1` to its dependencies and rebuild
 against the exact candidate tarball. Missing peers fail module resolution;
