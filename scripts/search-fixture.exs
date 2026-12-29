@@ -52,7 +52,7 @@ for {name, adapter, options} <- [
   cases =
     Enum.map(probes, fn {query, filters} ->
       {:ok, expected} = SearchAdapter.JSON.query(site.search, query, filters)
-      %{query: query, filters: filters, ids: expected |> Enum.map(& &1.id) |> Enum.sort()}
+      %{query: query, filters: filters, ids: Enum.map(expected, & &1.id)}
     end)
 
   File.write!(Path.join(output, "query-cases.json"), Jason.encode!(cases))

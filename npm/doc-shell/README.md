@@ -171,6 +171,12 @@ The bounded proof reader checks the decoded content and retains raw numeric
 subtrees for hashing. It refuses malformed, changed or unverifiable bytes;
 it does not normalize source numbers or grant source authenticity.
 
+The local JSON reader ranks matches in the title, section and body with
+weights of 4, 2 and 1. Ties use UTF-8 byte order by route and then ID.
+The reader applies the result limit last, so changing the browser locale
+does not reorder a page of results. It uses NFC and the producer's default
+lowercase rules. For example, `ΟΣ` matches `οσ` while `ος` remains distinct.
+
 The Pagefind adapter builds separate locale indexes. Search loads them only when
 a query needs them, preserves section routes and applies the same seven facets as
 the JSON adapter. The search component also accepts a host-supplied `label`.

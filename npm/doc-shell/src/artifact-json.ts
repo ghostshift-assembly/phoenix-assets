@@ -1,4 +1,5 @@
 import { sha256 } from "@noble/hashes/sha2.js"
+import { compareUtf8 } from "./browser/utf8.js"
 
 const encoder = new TextEncoder()
 const maximumBytes = 8_388_608
@@ -12,15 +13,6 @@ const wellFormed = (value: string) => {
     if (char.length === 1 && code >= 0xd800 && code <= 0xdfff) return false
   }
   return true
-}
-const compare = (left: string, right: string) => {
-  const a = encoder.encode(left)
-  const b = encoder.encode(right)
-  for (let index = 0; index < Math.min(a.length, b.length); index++) {
-    const difference = (a[index] ?? 0) - (b[index] ?? 0)
-    if (difference) return difference
-  }
-  return a.length - b.length
 }
 // Jason's default JSON mode uses capital hex digits, without escaping UTF-8 text.
 const quote = (value: string) => {
@@ -82,7 +74,7 @@ const encodeNative = (value: unknown) => {
       const fields = descriptors(current)
       const keys = Object.keys(fields)
       if (keys.length > maximumValues) invalid()
-      keys.sort(compare)
+      keys.sort(compareUtf8)
       append("{")
       keys.forEach((key, index) => {
         if (!fields[key]?.enumerable) invalid()
@@ -167,7 +159,7 @@ const parse = (source: string): JsonProof => {
           if (members.size) cursor++
           if (source[cursor] !== '"' || ++count > maximumValues) return invalid()
           const key = string().value as string
-          if (previous !== undefined && compare(previous, key) >= 0) return invalid()
+          if (previous !== undefined && compareUtf8(previous, key) >= 0) return invalid()
           previous = key
           if (source[cursor++] !== ":") return invalid()
           members.set(key, value(depth + 1))
@@ -244,7 +236,7 @@ export const jsonDigest = (proof: JsonProof): string => byteDigest(encoder.encod
 export const objectDigest = (parts: ReadonlyArray<readonly [string, JsonProof]>): string => {
   if (new Set(parts.map(([key]) => key)).size !== parts.length) return invalid()
   const source = `{${[...parts]
-    .sort(([a], [b]) => compare(a, b))
+    .sort(([a], [b]) => compareUtf8(a, b))
     .map(([key, proof]) => `${quote(key)}:${jsonBytes(proof)}`)
     .join(",")}}`
   if (encoder.encode(source).length > maximumBytes) return invalid()

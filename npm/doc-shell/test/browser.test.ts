@@ -19,7 +19,7 @@ import {
 import { readResponseText } from "../src/browser/request.js"
 import type { SearchRecord } from "../src/browser/types.js"
 
-const records: SearchRecord[] = [
+const records: [SearchRecord, SearchRecord] = [
   {
     id: "guide:intro",
     page_id: "guide",
@@ -101,6 +101,37 @@ describe("deterministic browser search", () => {
     expect(querySearchRecords(records, "", { audience: "operator" })).toEqual([records[1]])
     expect(querySearchRecords(records, "", { tag: "renderer", locale: "en" })).toEqual([records[0]])
     expect(querySearchRecords(records, "resources", {}, 1)).toEqual([records[1]])
+  })
+
+  it("breaks ties by UTF-8 route and ID before trimming the result list", () => {
+    const rows = [
+      { route: "/z/", id: "🍎" },
+      { route: "/z/", id: "\ue000" },
+      { route: "/a/", id: "a" },
+      { route: "/Z/", id: "B" },
+      { route: "/Z/", id: "A" },
+    ].map((key) => ({ ...records[0], ...key }))
+    const before = rows.slice()
+    for (const query of ["", "guide"]) {
+      expect(querySearchRecords(rows, query).map((row) => row.id)).toEqual([
+        "A",
+        "B",
+        "a",
+        "\ue000",
+        "🍎",
+      ])
+      expect(querySearchRecords(rows, query, {}, 2).map((row) => row.id)).toEqual(["A", "B"])
+    }
+    expect(rows).toEqual(before)
+  })
+
+  it("uses NFC and context-free lowercase without conflating the two lowercase sigmas", () => {
+    const row = { ...records[0], title: "ΟΣ", section: "Cafe\u0301", text: "ΣΣ" }
+    for (const term of ["οσ", "ΟΣ", "σσ", "Café", "CAFE\u0301"]) {
+      expect(querySearchRecords([row], term)).toEqual([row])
+    }
+    expect(querySearchRecords([row], "ος")).toEqual([])
+    expect(querySearchRecords([{ ...row, title: "ος" }], "ος")).toHaveLength(1)
   })
 
   it("does not load Pagefind until the first query and forwards filters", async () => {

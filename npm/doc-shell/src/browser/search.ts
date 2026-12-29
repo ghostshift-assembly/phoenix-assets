@@ -1,6 +1,12 @@
 import type { SearchFilters, SearchRecord } from "./types.js"
+import { compareUtf8 } from "./utf8.js"
 
-const normalize = (value: string) => value.normalize("NFC").toLocaleLowerCase("und")
+// DocShell uses String.downcase/1, which maps capital sigma to σ even
+// at the end of a word. An existing final ς is a distinct search term.
+const normalize = (value: string) => value.normalize("NFC").replaceAll("Σ", "σ").toLowerCase()
+
+const compareRecords = (a: SearchRecord, b: SearchRecord) =>
+  compareUtf8(a.route, b.route) || compareUtf8(a.id, b.id)
 
 export const searchLabel = (locale: string): string =>
   /^ar(?:[-_]|$)/i.test(locale) ? "بحث في الوثائق" : "Search documentation"
@@ -11,8 +17,8 @@ const audienceMatches = (record: SearchRecord, expected: string | string[]) => {
   return values.every((value) => actual.includes(value))
 }
 
-const filterMatches = (record: SearchRecord, filters: SearchFilters) =>
-  Object.entries(filters).every(([name, value]) => {
+const filterMatches = (record: SearchRecord, filters: [string, string | string[] | undefined][]) =>
+  filters.every(([name, value]) => {
     if (value === undefined) return true
     if (name === "tag") return record.tags.includes(String(value))
     if (name === "audience") return audienceMatches(record, value)
@@ -29,24 +35,22 @@ export const querySearchRecords = (
   limit = 20,
 ): SearchRecord[] => {
   const needle = normalize(query)
-  return records
-    .filter((record) => filterMatches(record, filters))
-    .map((record) => ({
-      record,
-      score:
-        needle === ""
-          ? 1
-          : fieldScore(record.title, needle, 4) +
-            fieldScore(record.section, needle, 2) +
-            fieldScore(record.text, needle, 1),
-    }))
-    .filter(({ score }) => score > 0)
-    .sort(
-      (left, right) =>
-        right.score - left.score ||
-        left.record.route.localeCompare(right.record.route) ||
-        left.record.id.localeCompare(right.record.id),
-    )
+  const entries = Object.entries(filters)
+  const selected = entries.length
+    ? records.filter((record) => filterMatches(record, entries))
+    : records
+  if (needle === "") return selected.slice().sort(compareRecords).slice(0, limit)
+
+  const matches: { record: SearchRecord; score: number }[] = []
+  for (const record of selected) {
+    const score =
+      fieldScore(record.title, needle, 4) +
+      fieldScore(record.section, needle, 2) +
+      fieldScore(record.text, needle, 1)
+    if (score > 0) matches.push({ record, score })
+  }
+  return matches
+    .sort((a, b) => b.score - a.score || compareRecords(a.record, b.record))
     .slice(0, limit)
     .map(({ record }) => record)
 }

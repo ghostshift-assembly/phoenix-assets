@@ -70,6 +70,18 @@ archive receipts retain their own exact source/producer/peer identities.
 
 ## Executed automated evidence
 
+### JSON search order
+
+The old reader sorted ties with the browser locale and treated uppercase
+sigma at the end of a word differently from DocShell. A comparison with
+the 2.1.0 producer found six mismatches across 71 queries. All 71 agreed
+after the change. The unit tests cover mixed case, non-BMP identifiers,
+decomposed accents, both lowercase sigmas and a result limit inside a tie.
+The browser qualification script preserves the producer's order for JSON.
+It compares membership for Pagefind, which has its own ranking.
+
+### Earlier release qualification
+
 - DocShell full gate: 441 checks (16 doctests, 35 properties, 390 tests), 95.6%
   line coverage; compiler, optional-free compile, strict lint, docs/spec coverage,
   audits and Dialyzer pass on Elixir 1.20.4/OTP 29.0.4.

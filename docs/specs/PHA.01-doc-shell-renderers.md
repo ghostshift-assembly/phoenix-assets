@@ -251,6 +251,16 @@ restores focus to its trigger. Results show page, section, collection and
 version context. Locale, package, document kind, version, tag and status
 filters remain available when present.
 
+The JSON reader follows the producer's `unicode-substring/v1` order before
+taking the result limit. Normalize query and fields to NFC, then lowercase
+without contextual substitutions. For instance `ΟΣ` becomes `οσ` while the
+literal `ς` stays distinct. Score title, section and body matches once
+each with weights 4, 2 and 1. Sort by descending total, then ascending
+route and ID in UTF-8 byte order. Preserve input order for equal keys.
+Empty queries give all filtered records equal weight. The packaged browser
+checks compare ordered routes. Pagefind owns its ranking, so that comparison
+checks membership and filters.
+
 The HEEx search component also accepts `presentation: :inline`. It uses a
 non-modal section within the host's content layout, leaving surrounding links
 and controls available. Escape closes it and returns focus to the opening

@@ -53,14 +53,17 @@ export async function qualifySearch(browser, origin, fixture, hostedOrigin) {
                 .querySelector("[data-doc-search-results]")
                 ?.getAttribute("data-doc-search-state") === "ready",
           )
-          const expected = probe.ids
-            .map((id) => site.search.find((record) => record.id === id).route)
-            .sort()
-          const routes = (
-            await page
-              .locator("[data-doc-search-results] a")
-              .evaluateAll((links) => links.map((link) => link.getAttribute("href")))
-          ).sort()
+          const expected = probe.ids.map(
+            (id) => site.search.find((record) => record.id === id).route,
+          )
+          const routes = await page
+            .locator("[data-doc-search-results] a")
+            .evaluateAll((links) => links.map((link) => link.getAttribute("href")))
+          // Pagefind ranks its own hits. The local JSON reader must keep producer order.
+          if (adapter === "pagefind") {
+            expected.sort()
+            routes.sort()
+          }
           assert.deepEqual(routes, expected, `${renderer}/${adapter}: ${JSON.stringify(probe)}`)
           for (const excerpt of await page.locator(".doc-search-excerpt").allTextContents())
             assert.ok(Array.from(excerpt).length <= 320)
