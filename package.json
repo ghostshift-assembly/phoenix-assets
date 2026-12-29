@@ -19,7 +19,7 @@
     "check:exports": "pnpm -r build && pnpm -r run check:publish",
     "check:release": "node scripts/release.mjs check --allow-untagged",
     "test:reporting-browser": "node --test scripts/reporting-browser.test.mjs",
-    "test:release": "node scripts/reporting-profile.mjs --check && node --test scripts/release.test.mjs",
+    "test:release": "node scripts/reporting-profile.mjs --check && node --test scripts/release.test.mjs scripts/audit.test.mjs",
     "audit": "pnpm audit --prod"
   },
   "devDependencies": {

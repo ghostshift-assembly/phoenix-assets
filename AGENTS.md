@@ -81,12 +81,12 @@ mix check
 `mix check` is the quality gate for the whole repository and must stay green.
 It runs: `compile --warnings-as-errors`, `format --check-formatted`,
 `credo --strict`, `doctor` (doc coverage), `docs --warnings-as-errors`,
-`mix deps.audit`, `mix hex.audit`, `dialyzer`, ExUnit with coverage
+`mix deps.audit` and `mix hex.audit` (findings are warnings), `dialyzer`, ExUnit with coverage
 (`mix coveralls.lcov`, ≥85%), and the frontend checks: Biome (strict),
 `tsc --noEmit`, Vitest with coverage (≥80%), knip (dead-code detection),
 `check:exports` (publint + arethetypeswrong), and the scope gate
-(`scripts/check-boundary.mjs`, see below). It also requires the npm production
-security audit, release checks, and a minimal consumer of the built Hex tarball
+(`scripts/check-boundary.mjs`, see below). It also runs the npm production
+security audit (findings are warnings), release checks, and a minimal consumer of the built Hex tarball
 with no optional dependencies. It also checks DocShell source for direct network
 asset references, and checks report layout and text contrast in Chromium
 (`pnpm test:reporting-browser`). It therefore requires Node + pnpm on

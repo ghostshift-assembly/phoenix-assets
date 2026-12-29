@@ -11,8 +11,10 @@
     {:credo, command: "mix credo --strict"},
     {:doctor, command: "mix doctor"},
     {:ex_doc, command: "mix docs --warnings-as-errors"},
-    {:mix_audit, command: "mix deps.audit"},
-    {:hex_audit, command: "mix hex.audit"},
+    ## Dependency audits print third-party findings as warnings. STRICT_AUDIT=1
+    ## makes them fail, as release qualification does.
+    {:mix_audit, command: "node scripts/audit.mjs mix deps.audit"},
+    {:hex_audit, command: "node scripts/audit.mjs mix hex.audit"},
     {:dialyzer, true},
 
     ## ExUnit with coverage: enforces minimum_coverage (coveralls.json) and
@@ -27,7 +29,7 @@
     ## dead-code detection (knip), and package-export correctness (publint + attw) ---
     {:pnpm_install, command: "pnpm install --frozen-lockfile"},
     {:doc_shell_assets, command: "pnpm build:doc-shell-assets", deps: [:pnpm_install]},
-    {:npm_audit, command: "pnpm audit --prod", deps: [:pnpm_install]},
+    {:npm_audit, command: "node scripts/audit.mjs pnpm audit --prod", deps: [:pnpm_install]},
     {:biome, command: "pnpm lint", deps: [:pnpm_install]},
     {:typecheck, command: "pnpm typecheck", deps: [:pnpm_install]},
     {:vitest, command: "pnpm test", deps: [:pnpm_install]},

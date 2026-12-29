@@ -104,8 +104,11 @@ jobs:
       # One gate: compile (warnings as errors), format, credo, dialyzer,
       # mix_audit, ExUnit+coverage, biome, typecheck, vitest+coverage, knip,
       # and package-export correctness (publint + arethetypeswrong).
+      # Dependency audits only warn here; a release run keeps them blocking.
       - run: mix check --no-retry
         if: matrix.check == 'full'
+        env:
+          STRICT_AUDIT: ${{ inputs.full_matrix && '1' || '' }}
 
       # Full type analysis and exact tarball qualification run locally before release.
       - run: mix check --no-retry --except dialyzer --except hex_consumer --except check_exports

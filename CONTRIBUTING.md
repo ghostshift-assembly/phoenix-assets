@@ -25,6 +25,8 @@ mix check
 
 The gate compiles with warnings as errors, checks formatting, runs Credo,
 Doctor, ExDoc, Dialyzer and dependency audits, and enforces 85% Elixir coverage.
+Audit findings in third-party packages are printed as warnings and do not fail
+the gate. Set `STRICT_AUDIT=1` to make them fail.
 
 Keep Node and pnpm on `PATH`. The frontend checks cover Biome, TypeScript,
 Vitest with 80% coverage, knip, package exports and the production dependency

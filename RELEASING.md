@@ -80,8 +80,11 @@ Use the pinned toolchain and run the complete local gate before releasing:
 ```bash
 mise exec -- mix deps.get
 mise exec -- pnpm install --frozen-lockfile
-mise exec -- mix check --no-retry
+STRICT_AUDIT=1 mise exec -- mix check --no-retry
 ```
+
+Without `STRICT_AUDIT=1` the gate reports dependency audit findings as warnings.
+The hosted release sets it for its quality job.
 
 DocShell browser bundles in `priv/doc_shell/` are generated and ignored by Git.
 The gate builds them before renderer tests. `mix hex.build` rebuilds them from

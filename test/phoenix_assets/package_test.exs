@@ -21,10 +21,18 @@ defmodule PhoenixAssets.PackageTest do
     end
   end
 
-  test "the required quality gate includes registry security audits" do
+  test "the required quality gate runs registry security audits and warns about findings" do
     {config, []} = Code.eval_file(".check.exs")
-    assert config[:tools][:hex_audit][:command] == "mix hex.audit"
-    assert config[:tools][:npm_audit][:command] == "pnpm audit --prod"
+    assert config[:tools][:mix_audit][:command] == "node scripts/audit.mjs mix deps.audit"
+    assert config[:tools][:hex_audit][:command] == "node scripts/audit.mjs mix hex.audit"
+    assert config[:tools][:npm_audit][:command] == "node scripts/audit.mjs pnpm audit --prod"
+  end
+
+  test "release runs keep registry security audits blocking" do
+    assert File.read!(".github/workflows/release.yml") =~ "full_matrix: true"
+
+    assert File.read!(".github/workflows/ci.yml") =~
+             "STRICT_AUDIT: ${{ inputs.full_matrix && '1' || '' }}"
   end
 
   test "the required quality gate builds documentation without warnings" do
