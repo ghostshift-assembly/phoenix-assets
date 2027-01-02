@@ -36,6 +36,11 @@ in `npm/svelte/test/fixtures/upstream-reporting/profile.json`. Qualification run
 its actual validator and encoder, verifies the source and recipe digests, and
 replays the generated boundary cases through the extracted browser decoder.
 The ordinary test suite also replays the retained corpus offline.
+Qualification installs the extracted reporting entrypoint with each exact
+LayerChart peer under strict resolution. Each consumer renders the same cases
+in Chromium and checks layout, keyboard access, console errors and contrast.
+Its lock and bundle are retained under `consumer-reporting/<version>/`.
+The full consumer uses the workspace version, currently `2.17.2`.
 
 Screenshot generation leaves review pending. Inspect the retained images, then
 record review with `review-qualification --expected-sha <receipt-sha> --reviewer
@@ -56,10 +61,11 @@ Phoenix Assets 3.0 requires Elixir 1.20 and raises the optional DocShell floor
 to its released 2.0 line. All four npm packages share the Hex release version.
 The versioned DocShell wire contracts retain their identifiers.
 
-Upgrades from 1.x to 2.x include breaking installation changes: reporting
-hosts must explicitly select `layerchart@2.9.1`, and Svelte consumers must select
-Svelte `^5.57.2`. Rebuild with those exact peers and retain the prior package and
-lock together for rollback. The shared lint package now uses Biome 2.6.2; migrate
+Upgrades from 1.x to 2.x require explicit selection of `layerchart@2.9.1` for
+reporting and Svelte `^5.57.2` for Svelte consumers. Source after 3.1.0 also
+supports `layerchart@2.17.2`. Select the peer admitted by the exact archive,
+rebuild and retain the prior package and lock together for rollback.
+The shared lint package now uses Biome 2.6.2. Migrate
 host configuration with Biome's migration command before adopting that package.
 HTTP-only hosts do not acquire a reporting or sync dependency.
 Svelte request panels now require an explicit `baseUrl`; `/` selects the current

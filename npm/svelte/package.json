@@ -57,7 +57,7 @@
     "@electric-sql/client": "^1.5.27",
     "@tanstack/electric-db-collection": "^0.6.3",
     "@tanstack/svelte-db": "^0.5.12",
-    "layerchart": "2.9.1",
+    "layerchart": "2.9.1 || 2.17.2",
     "phoenix": "^1.7.0",
     "svelte": "^5.57.2"
   },
@@ -87,7 +87,7 @@
     "@types/phoenix": "^1.6.8",
     "@vitest/coverage-v8": "catalog:",
     "happy-dom": "catalog:",
-    "layerchart": "2.9.1",
+    "layerchart": "2.17.2",
     "phoenix": "^1.8.17",
     "svelte": "catalog:",
     "svelte-check": "catalog:",

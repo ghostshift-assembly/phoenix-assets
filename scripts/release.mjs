@@ -18,6 +18,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 
 import {
   recordBuildInputs,
+  reportingPeers,
   reviewQualification,
   treeMeasurements,
   verifyQualification,
@@ -303,6 +304,52 @@ export function verifyArtifacts(root, output, options = {}) {
   return manifest
 }
 
+function qualifyReportingPeer(sourceRoot, output, dependencies, version) {
+  const root = mkdtempSync(join(tmpdir(), "phoenix-assets-reporting-peer-"))
+  try {
+    const peers = {
+      "@phoenix-assets/svelte": dependencies["@phoenix-assets/svelte"],
+      "@sveltejs/vite-plugin-svelte": dependencies["@sveltejs/vite-plugin-svelte"],
+      layerchart: version,
+      svelte: dependencies.svelte,
+      vite: dependencies.vite,
+    }
+    writeFileSync(
+      join(root, "package.json"),
+      JSON.stringify({ private: true, type: "module", dependencies: peers }),
+    )
+    run("npm", ["install", "--strict-peer-deps", "--ignore-scripts", "--no-audit", "--no-fund"], {
+      cwd: root,
+    })
+    const installed = readJson(join(root, "node_modules/layerchart/package.json"))
+    if (installed.version !== version) throw new Error(`expected LayerChart ${version}`)
+
+    // Keep the workspace examples intact and resolve their sole entry through the archive.
+    for (const path of ["test/browser", "test/fixtures/upstream-reporting"])
+      cpSync(join(sourceRoot, "npm/svelte", path), join(root, path), { recursive: true })
+    mkdirSync(join(root, "src/reporting"), { recursive: true })
+    writeFileSync(
+      join(root, "src/reporting/index.ts"),
+      'export * from "@phoenix-assets/svelte/reporting"\n',
+    )
+    run("node", ["--test", join(sourceRoot, "scripts/reporting-browser.test.mjs")], {
+      cwd: root,
+      env: { ...process.env, PHOENIX_ASSETS_REPORTING_CONSUMER: root },
+    })
+    const evidence = join(output, "consumer-reporting", version)
+    mkdirSync(evidence, { recursive: true })
+    copyFileSync(join(root, "package-lock.json"), join(evidence, "package-lock.json"))
+    cpSync(join(root, "dist"), join(evidence, "dist"), { recursive: true })
+    return {
+      installed: treeMeasurements(join(root, "node_modules")),
+      emitted: treeMeasurements(join(root, "dist")),
+      cases: ["strict reporting install", "browser layout, keyboard access and contrast"],
+    }
+  } finally {
+    rmSync(root, { force: true, recursive: true })
+  }
+}
+
 async function smokeNpmArtifacts(sourceRoot, output, manifest, hostedConsumer) {
   const root = mkdtempSync(join(tmpdir(), "phoenix-assets-npm-smoke-"))
   let complete = false
@@ -322,6 +369,9 @@ async function smokeNpmArtifacts(sourceRoot, output, manifest, hostedConsumer) {
     const sveltePluginVersion = workspace.match(/"@sveltejs\/vite-plugin-svelte":\s*([^\s]+)/)?.[1]
     if (!sveltePluginVersion) throw new Error("Svelte Vite plugin catalog version is missing")
     dependencies["@sveltejs/vite-plugin-svelte"] = sveltePluginVersion
+    if (dependencies.layerchart !== reportingPeers.join(" || "))
+      throw new Error("LayerChart peer declaration differs from the qualification matrix")
+    dependencies.layerchart = reportingPeers.at(-1)
     writeFileSync(
       join(root, "package.json"),
       `${JSON.stringify({ name: "phoenix-assets-release-smoke", private: true, type: "module", dependencies }, null, 2)}\n`,
@@ -400,8 +450,15 @@ export default defineConfig({
     } finally {
       renameSync(`${peer}.unselected`, peer)
     }
+    const reporting = Object.fromEntries(
+      reportingPeers.map((version) => [
+        version,
+        qualifyReportingPeer(sourceRoot, output, dependencies, version),
+      ]),
+    )
     complete = true
     return {
+      reporting,
       browser,
       installed: treeMeasurements(join(root, "node_modules")),
       emitted: treeMeasurements(join(root, "dist")),
@@ -707,12 +764,12 @@ async function smokeArtifacts(root, output, options) {
   const resources = []
   try {
     const hex = smokeHexArtifact(root, output, manifest, undefined, resources)
-    const full = await smokeNpmArtifacts(root, output, manifest, resources[0])
+    const { reporting, ...full } = await smokeNpmArtifacts(root, output, manifest, resources[0])
     const runtime = manifest.artifacts.find(({ name }) => name === "@phoenix-assets/svelte")
     if (!runtime) throw new Error("Svelte runtime artifact is missing")
     const http = smokeCoreArtifact(root, join(output, runtime.file))
     const prior = qualifyPriorCohort(root, output, manifest)
-    return { full, http, hex, producer, prior }
+    return { full, http, hex, producer, prior, reporting }
   } finally {
     for (const resource of resources) rmSync(resource.root, { force: true, recursive: true })
   }

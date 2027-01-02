@@ -265,9 +265,9 @@ held to the same finite, acyclic JSON-only byte and nesting limits:
 <PortableReport {envelope} />
 ```
 
-Current source declares `layerchart@2.9.1` as an optional peer. Reporting consumers
-install it explicitly; `/core` does not import reporting. The extracted HTTP
-consumer checks that unselected reporting and sync peers are absent. Installed
+Reporting consumers explicitly install `layerchart@2.17.2`. Current source
+also accepts the previous `2.9.1` peer. The `/core` entrypoint does not import reporting.
+The extracted HTTP consumer checks that unselected reporting and sync peers are absent. Installed
 hosts still need the exact-artifact upgrade qualification in RELEASING.
 Host applications pass the portable report contract across storage or network boundaries, not
 LayerChart options. Hosts supply semantic CSS tokens, localized chrome, and

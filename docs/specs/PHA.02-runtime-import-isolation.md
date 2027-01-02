@@ -90,16 +90,19 @@ transport only; they cannot certify each application's controllers.
 
 Installed graph, runtime imports, activated processes/routes and emitted browser
 bytes are distinct measurements. Current `@phoenix-assets/svelte` source declares
-LayerChart 2.9.1 as an optional peer, with the same exact development dependency
-for its own tests. `/core` avoids reporting imports. `/reporting` re-exports
+LayerChart `2.9.1 || 2.17.2` as an optional peer. Workspace tests select
+`2.17.2`. `/core` avoids reporting imports. `/reporting` re-exports
 components: its runtime decoder import is not a chart-free entrypoint. No new
 package or decoder subpath is required.
 
 The optional-peer change is implemented in the 2.x manifest. Exact-artifact
 qualification must prove the selected installation and emitted closure; source
-configuration alone is not an installed-host or publication claim. Keep the
-existing exact 2.9.1 peer; widen only with compatibility evidence.
-First record the baseline installation graph/size and emitted bundle separately.
+configuration alone is not an installed-host or publication claim. Before
+widening the supported set, record the baseline installation graph and size
+separately from the emitted bundle. Strictly install each admitted version
+with the extracted reporting package. Render its corpus in Chromium, require
+error-free layout, keyboard and contrast checks, and bind each consumer lock
+and emitted bundle to the receipt. Do not infer support for intermediate versions.
 A reporting host explicitly installs the qualified peer; a core-only host must
 not resolve it through this package. Do not substitute `optionalDependencies`,
 which still attempts installation. Preserve export paths and behavior. This changes

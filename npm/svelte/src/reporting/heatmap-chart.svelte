@@ -14,6 +14,12 @@ const values = $derived.by(() => {
 const minimum = $derived(values.length === 0 ? 0 : Math.min(...values))
 const maximum = $derived(values.length === 0 ? 0 : Math.max(...values))
 
+// LayerChart infers a continuous scale for numbers. Category marks need a
+// band even for a single numeric key. Keep the original value for measures.
+function category(field: string) {
+  return (datum: ChartDatum): string => String(datum[field] ?? "—")
+}
+
 function heatColor(datum: ChartDatum): string {
   const raw = compiled.value === undefined ? undefined : datum[compiled.value]
   const ratio =
@@ -28,17 +34,18 @@ function heatColor(datum: ChartDatum): string {
 </script>
 
 {#if compiled.x && compiled.y && compiled.value}
+  {@const x = category(compiled.x)}
+  {@const y = category(compiled.y)}
   <div class="pa-report-heatmap" data-report-chart="heatmap">
     <Chart
       data={compiled.data}
-      x={compiled.x}
-      y={compiled.y}
+      {x}
+      {y}
       bandPadding={0.04}
       grid={false}
       rule={false}
       pointerEvents={false}
       padding={chartPadding}
-      motion="none"
     >
       {#snippet axis()}{/snippet}
       {#snippet aboveContext()}
@@ -47,8 +54,8 @@ function heatColor(datum: ChartDatum): string {
       {#snippet marks({ context })}
         <Rect
           data={compiled.data}
-          x={compiled.x}
-          y={compiled.y}
+          {x}
+          {y}
           width={typeof context.xScale.bandwidth === "function" ? context.xScale.bandwidth() : 0}
           height={typeof context.yScale.bandwidth === "function" ? context.yScale.bandwidth() : 0}
           fill={heatColor}

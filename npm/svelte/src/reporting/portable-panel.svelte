@@ -138,7 +138,8 @@ const toggleTable = () => {
     {:else if compiled.chartable && compiled.x && compiled.y && compiled.kind === "area"}
       <div class="pa-report-chart" aria-hidden="true"><AreaChart data={compiled.data} x={compiled.x} y={compiled.y} {series} axis={svgAxis} aboveContext={abovePlot} padding={chartPadding} motion="none" /></div>
     {:else if compiled.chartable && compiled.x && compiled.y && compiled.kind === "bar"}
-      <div class="pa-report-chart" aria-hidden="true"><BarChart data={compiled.data} x={compiled.x} y={compiled.y} {series} axis={svgAxis} aboveContext={abovePlot} padding={chartPadding} seriesLayout={panel.visualization.stack === "normalized" ? "stackExpand" : panel.visualization.stack === "normal" ? "stack" : compiled.series ? "group" : "overlap"} motion="none" /></div>
+      <!-- A motion controller, even "none", drops single-category domains. -->
+      <div class="pa-report-chart" aria-hidden="true"><BarChart data={compiled.data} x={compiled.x} y={compiled.y} {series} axis={svgAxis} aboveContext={abovePlot} padding={chartPadding} seriesLayout={panel.visualization.stack === "normalized" ? "stackExpand" : panel.visualization.stack === "normal" ? "stack" : compiled.series ? "group" : "overlap"} /></div>
     {:else if compiled.chartable && compiled.x && compiled.y && compiled.kind === "scatter"}
       <div class="pa-report-chart" aria-hidden="true"><ScatterChart data={compiled.data} x={compiled.x} y={compiled.y} {series} axis={svgAxis} aboveContext={abovePlot} padding={chartPadding} motion="none" /></div>
     {:else if compiled.chartable && compiled.x && compiled.y && compiled.value && compiled.kind === "heatmap"}

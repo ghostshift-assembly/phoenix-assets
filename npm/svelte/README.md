@@ -92,7 +92,8 @@ visualization renders alongside its chart.
 The decoder rejects unknown and renderer-specific
 configuration, validates every field reference, and holds string and object
 callers to the same JSON-only byte and nesting limits. Reporting hosts must
-explicitly install the optional peer `layerchart@2.9.1`. HTTP-only hosts need
+explicitly install the optional peer `layerchart@2.17.2` or `layerchart@2.9.1`.
+HTTP-only hosts need
 neither LayerChart nor its chart dependencies. Pass the contract across the wire,
 not renderer options, and supply semantic CSS tokens and domain chrome around
 the shared components.
@@ -103,9 +104,10 @@ opaque color together with `--pa-report-foreground`. Without a surface color,
 accessibility scanners cannot resolve the background of cells that are scrolled
 out of view.
 
-This is a breaking installation change from 1.x to 2.x. Before
-upgrading a reporting host, add `layerchart@2.9.1` to its dependencies and rebuild
-against the exact candidate tarball. Missing peers fail module resolution;
+The explicit peer was a breaking installation change from 1.x to 2.x. When
+upgrading a reporting host, select a version supported by the installed
+package and rebuild against the exact candidate tarball. The 3.1.0 package
+requires `2.9.1`. Missing peers fail module resolution and
 incompatible peers fail a strict peer install. Restore the prior package and
 lockfile together to roll back. Keep host data and unrelated dependencies.
 

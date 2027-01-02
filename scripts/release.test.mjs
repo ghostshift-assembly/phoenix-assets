@@ -8,6 +8,7 @@ import test from "node:test"
 import {
   conformancePageFilename,
   recordBuildInputs,
+  reportingPeers,
   reviewQualification,
   verifyQualification,
   writeQualification,
@@ -20,6 +21,18 @@ import {
 } from "./release.mjs"
 
 const packages = ["doc-shell", "lint", "svelte", "vite"]
+const reporting = Object.fromEntries(
+  reportingPeers.map((version) => [version, { result: "passed" }]),
+)
+
+test("the optional reporting peer matches the exact browser matrix", () => {
+  const runtime = JSON.parse(readFileSync(new URL("../npm/svelte/package.json", import.meta.url)))
+  assert.equal(runtime.peerDependencies.layerchart, reportingPeers.join(" || "))
+  assert.equal(runtime.devDependencies.layerchart, reportingPeers.at(-1))
+  assert.equal(runtime.peerDependenciesMeta.layerchart.optional, true)
+  assert.equal(runtime.dependencies?.layerchart, undefined)
+  assert.equal(runtime.optionalDependencies?.layerchart, undefined)
+})
 
 function fixture(options = {}) {
   const root = mkdtempSync(join(tmpdir(), "phoenix-assets-release-test-"))
@@ -304,6 +317,28 @@ test("qualification rejects retained filenames that GitHub artifacts cannot uplo
   })
 })
 
+test("each supported reporting peer requires its own bound consumer evidence", () => {
+  withArtifacts(({ root, output }) => {
+    const consumers = { http: {}, full: {}, hex: [{}] }
+    recordBuildInputs(root, output)
+    for (const version of reportingPeers) {
+      const partial = { ...reporting }
+      delete partial[version]
+      writeQualification(root, output, { ...consumers, reporting: partial })
+      assert.throws(() => verifyQualification(root, output), /missing LayerChart/)
+    }
+
+    const directory = join(output, "consumer-reporting", reportingPeers[0])
+    mkdirSync(directory, { recursive: true })
+    const lock = join(directory, "package-lock.json")
+    writeFileSync(lock, "original")
+    writeQualification(root, output, { ...consumers, reporting })
+    verifyQualification(root, output)
+    writeFileSync(lock, "changed")
+    assert.throws(() => verifyQualification(root, output), /stale qualification: evidence/)
+  })
+})
+
 test("qualification binds source, locks, peers, producer fixtures, toolchain and artifact bytes", () => {
   withArtifacts(({ root, output }) => {
     const inputs = [
@@ -319,6 +354,7 @@ test("qualification binds source, locks, peers, producer fixtures, toolchain and
     writeQualification(root, output, {
       http: { result: "passed" },
       full: { result: "passed" },
+      reporting,
       hex: [{ result: "passed" }],
     })
     assert.equal(
@@ -365,6 +401,7 @@ test("publication requires review of the exact retained screenshots", () => {
       http: { result: "passed" },
       hex: [{ result: "passed" }],
       full: { browser: { screenshots, screenshot_review: { status: "pending" } } },
+      reporting,
     })
     const pointer = JSON.parse(readFileSync(join(output, "qualification.json"), "utf8"))
     assert.throws(

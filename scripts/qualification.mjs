@@ -8,6 +8,8 @@ const fileDigest = (path) => digest(readFileSync(path))
 
 export const conformancePageFilename = (pageId) => `page-${digest(pageId)}.html`
 
+export const reportingPeers = ["2.9.1", "2.17.2"]
+
 export const treeMeasurements = (root) => {
   let files = 0
   let bytes = 0
@@ -43,6 +45,7 @@ const retainedEvidence = (output) => {
     "consumer-prior-dist",
     "consumer-full-dist",
     "consumer-http-dist",
+    "consumer-reporting",
     "consumer-browser-dist",
     "producer",
     "browser-static",
@@ -156,6 +159,10 @@ export const verifyQualification = (root, output, { requireReviewed = false } = 
     throw new Error("stale qualification: release manifest")
   if (!evidence.consumers?.http || !evidence.consumers?.full || !evidence.consumers?.hex)
     throw new Error("qualification is missing required consumers")
+  for (const version of reportingPeers) {
+    if (!evidence.consumers.reporting?.[version])
+      throw new Error(`qualification is missing LayerChart ${version}`)
+  }
   if (requireReviewed && evidence.consumers.full.browser?.screenshot_review?.status !== "reviewed")
     throw new Error("qualification requires review of the retained screenshots")
   return evidence
